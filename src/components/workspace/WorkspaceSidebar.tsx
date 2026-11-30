@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, type FocusEvent, type MouseEvent } from 'react';
+import { flushSync } from 'react-dom';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -11,17 +12,17 @@ import {
 } from 'lucide-react';
 import MotionProvider from '@/components/landing/MotionProvider';
 import useAuthStore from '@/stores/authStore';
+import { MOTION_OK, loadGsap } from '@/lib/gsap';
 import { useThemeStore } from '@/stores/themeStore';
-
 
 type NavItem = { label: string; icon: LucideIcon; href: string; badge?: number; soon?: boolean };
 type NavGroup = { title: string; items: NavItem[] };
 
 const ease = [0.22, 1, 0.36, 1] as const;
-const spring = { type: 'spring', stiffness: 420, damping: 36 } as const;
 
 // Tiap halaman me-mount ulang sidebar; state disimpan di sini agar tidak reset saat pindah halaman.
 const memory = { collapsed: false, ready: false };
+const WIDTH = { open: 256, collapsed: 76 };
 
 export default function WorkspaceSidebar() {
   const root = useRef<HTMLElement>(null);
@@ -95,39 +96,53 @@ export default function WorkspaceSidebar() {
     setTip({ label, top: rect.top + rect.height / 2, left: root.current.getBoundingClientRect().right + 10 });
   };
   const tipProps = (label: string) => ({ onMouseEnter: showTip(label), onFocus: showTip(label), onMouseLeave: () => setTip(null), onBlur: () => setTip(null) });
+  // Lebar sidebar dianimasikan GSAP; label memudar agar tidak terpotong kasar.
+  const toggle = async (next: boolean) => {
+    setTip(null);
+    const aside = root.current;
+    if (!aside || !window.matchMedia?.(MOTION_OK).matches) { setCollapsed(next); return; }
+    const { gsap } = await loadGsap();
+    const labels = aside.querySelectorAll('[data-sidebar-label]');
+    gsap.killTweensOf([aside, labels]);
+    if (next) {
+      gsap.to(labels, { opacity: 0, duration: 0.15, ease: 'power1.out' });
+      gsap.fromTo(aside, { width: aside.offsetWidth }, {
+        width: WIDTH.collapsed, duration: 0.4, ease: 'power3.inOut',
+        onComplete: () => { setCollapsed(true); gsap.set(aside, { clearProps: 'width' }); },
+      });
+    } else {
+      flushSync(() => setCollapsed(false));
+      gsap.fromTo(aside, { width: WIDTH.collapsed }, {
+        width: WIDTH.open, duration: 0.4, ease: 'power3.inOut',
+        onComplete: () => { gsap.set(aside, { clearProps: 'width' }); },
+      });
+      gsap.fromTo(aside.querySelectorAll('[data-sidebar-label]'), { opacity: 0 }, { opacity: 1, duration: 0.25, delay: 0.2, ease: 'power1.out', clearProps: 'opacity' });
+    }
+  };
   const logoutUser = async () => { await logout(); router.push(isOrganizer ? '/organizer/login' : '/admin/login'); };
 
   const rowClass = (active: boolean) =>
-    `relative isolate flex h-10 items-center gap-3 rounded-xl text-sm font-semibold transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blaze ${
-      collapsed ? 'justify-center' : 'px-3'
-    } ${
-      active
-        ? 'text-ink'
-        : isDark
-        ? 'text-mute hover:bg-white/5 hover:text-white'
-        : 'text-ink/65 hover:bg-ink/5 hover:text-ink'
-    }`;
+    `flex h-9 items-center gap-2.5 rounded-sm text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-blaze ${collapsed ? 'justify-center' : 'px-3'} ${active ? (isDark ? 'bg-white/10 text-white' : 'bg-paper text-ink ring-1 ring-inset ring-ink/10') : (isDark ? 'text-white hover:bg-white/5' : 'text-ink hover:bg-ink/5')}`;
 
   const navLink = ({ label, href, icon: Icon, badge, soon }: NavItem) => {
     const active = isActive(href);
     if (soon) {
       return (
         <span aria-disabled="true" aria-label={`${label}, segera hadir`} tabIndex={collapsed ? 0 : undefined} className={`${rowClass(false)} cursor-not-allowed text-ink/35 hover:bg-transparent hover:text-ink/35`} {...tipProps(`${label} (segera)`)}>
-          <Icon aria-hidden="true" className="size-4.5 shrink-0" strokeWidth={1.8} />
-          {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-          {!collapsed && <span className="shrink-0 rounded-full bg-paper px-2 py-0.5 text-[10px] font-bold text-ink/55">Segera</span>}
+          <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.5} />
+          {!collapsed && <span data-sidebar-label className="min-w-0 flex-1 truncate">{label}</span>}
+          {!collapsed && <span data-sidebar-label className="shrink-0 font-mono text-[11px] text-ink/45">Segera</span>}
         </span>
       );
     }
     return (
       <Link href={href} aria-label={collapsed ? label : undefined} aria-current={active ? 'page' : undefined} className={rowClass(active)} {...tipProps(label)}>
-        {active && <m.span layoutId="sidebar-active" transition={spring} className="absolute inset-0 -z-10 rounded-xl bg-blaze shadow-sm shadow-blaze/30" />}
         <span className="relative grid size-5 shrink-0 place-items-center">
-          <Icon className="size-4.5" strokeWidth={active ? 2.4 : 1.8} />
-          {collapsed && badge ? <span className="absolute -right-2 -top-2 grid size-4 place-items-center rounded-full bg-blaze text-[9px] font-bold text-ink">{badge}</span> : null}
+          <Icon className={`size-4 ${active ? 'text-blaze' : ''}`} strokeWidth={1.5} />
+          {collapsed && badge ? <span className="absolute -right-1.5 -top-1.5 size-2 rounded-full bg-blaze" /> : null}
         </span>
-        {!collapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
-        {!collapsed && badge ? <span className="grid size-5 shrink-0 place-items-center rounded-full bg-blaze text-[10px] font-bold text-ink">{badge}</span> : null}
+        {!collapsed && <span data-sidebar-label className="min-w-0 flex-1 truncate">{label}</span>}
+        {!collapsed && badge ? <span data-sidebar-label className="shrink-0 font-mono text-xs tabular-nums text-ink">{badge}</span> : null}
       </Link>
     );
   };
@@ -135,21 +150,16 @@ export default function WorkspaceSidebar() {
   return (
     <MotionProvider>
       <MotionConfig reducedMotion="user">
-        <m.aside
+        <aside
           ref={root}
           aria-label="Navigasi workspace"
-          initial={false}
-          animate={{ width: collapsed ? 76 : 256 }}
-          transition={{ duration: 0.35, ease }}
-          className={`relative z-20 flex h-full shrink-0 flex-col overflow-hidden border-r font-body transition-colors duration-200 ${
-            isDark ? 'border-line bg-onyx text-white' : 'border-ink/10 bg-white text-ink'
-          }`}
+          className={`relative z-20 flex h-full shrink-0 flex-col overflow-hidden border-r border-ink/10 bg-white font-body ${collapsed ? 'w-19' : 'w-64'}`}
         >
           <div className={`flex h-16 shrink-0 items-center border-b ${
             isDark ? 'border-line' : 'border-ink/10'
           } ${collapsed ? 'flex-col justify-center' : 'justify-between px-5'}`}>
             <Link href="/" aria-label="Tixo, kembali ke beranda" className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
-              <span className="relative flex size-8 shrink-0 items-center justify-center transition-transform duration-200 hover:scale-105">
+              <span className="relative flex size-8 shrink-0 items-center justify-center">
                 <Image
                   src="/LogoTixo.png"
                   alt="Tixo"
@@ -159,27 +169,19 @@ export default function WorkspaceSidebar() {
                   className="size-8 object-contain"
                 />
               </span>
-              {!collapsed && (
-                <span className={`font-display text-lg font-extrabold tracking-tight ${isDark ? 'text-white' : 'text-ink'}`}>
-                  TIXO{isOrganizer && <span className={`ml-1.5 text-xs font-bold tracking-wide ${isDark ? 'text-mute' : 'text-ink/50'}`}>ORGANIZER</span>}
-                </span>
-              )}
+              {!collapsed && <span data-sidebar-label className="whitespace-nowrap font-display text-lg font-bold text-ink">Tixo{isOrganizer && <span className="ml-2 font-body text-xs font-medium text-ink">Organizer</span>}</span>}
             </Link>
-            {!collapsed && <ToggleButton isDark={isDark} collapsed={collapsed} onClick={() => setCollapsed(true)} />}
+            {!collapsed && <span data-sidebar-label><ToggleButton isDark={isDark} collapsed={collapsed} onClick={() => toggle(true)} /></span>}
           </div>
-          {collapsed && (
-            <div className="flex justify-center pt-3">
-              <ToggleButton isDark={isDark} collapsed={collapsed} onClick={() => { setCollapsed(false); setTip(null); }} />
-            </div>
-          )}
+          {collapsed && <div className="flex justify-center pt-3"><ToggleButton isDark={isDark} collapsed={collapsed} onClick={() => toggle(false)} /></div>}
 
-          <nav className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-3 py-4">
+          <nav className="min-h-0 flex-1 space-y-6 overflow-y-auto overflow-x-hidden px-3 py-4">
             {groups.map((group) => (
               <div key={group.title}>
                 {collapsed
-                  ? <div className={`mx-2 mb-2 h-px ${isDark ? 'bg-line' : 'bg-ink/10'}`} />
-                  : <p className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.2em] ${isDark ? 'text-mute' : 'text-ink/50'}`}>{group.title}</p>}
-                <ul className="space-y-1">
+                  ? <div className="mx-2 mb-2 h-px bg-ink/10" />
+                  : <p data-sidebar-label className="mb-2 whitespace-nowrap px-3 text-xs font-semibold text-ink">{group.title}</p>}
+                <ul className="space-y-0.5">
                   {group.items.map((item) => <li key={item.href}>{navLink(item)}</li>)}
                 </ul>
               </div>
@@ -188,18 +190,12 @@ export default function WorkspaceSidebar() {
 
           <div className={`shrink-0 space-y-1 border-t px-3 py-3 ${isDark ? 'border-line' : 'border-ink/10'}`}>
             {!isOrganizer && navLink(settings)}
-            <button
-              type="button"
-              onClick={logoutUser}
-              aria-label={collapsed ? 'Keluar' : undefined}
-              className={`${rowClass(false)} w-full ${isDark ? 'hover:text-white' : 'hover:text-ink'}`}
-              {...tipProps('Keluar')}
-            >
-              <LogOut className="size-4.5 shrink-0" strokeWidth={1.8} />
-              {!collapsed && <span className="flex-1 text-left">Keluar</span>}
+            <button type="button" onClick={logoutUser} aria-label={collapsed ? 'Keluar' : undefined} className={`${rowClass(false)} w-full hover:text-ink`} {...tipProps('Keluar')}>
+              <LogOut className="size-4 shrink-0" strokeWidth={1.5} />
+              {!collapsed && <span data-sidebar-label className="flex-1 text-left">Keluar</span>}
             </button>
           </div>
-        </m.aside>
+        </aside>
 
         <AnimatePresence>
           {tip && (
@@ -211,9 +207,7 @@ export default function WorkspaceSidebar() {
               exit={{ opacity: 0, x: -6, y: '-50%' }}
               transition={{ duration: 0.15, ease }}
               style={{ top: tip.top, left: tip.left }}
-              className={`pointer-events-none fixed z-50 rounded-lg border px-3 py-1.5 font-body text-xs font-semibold shadow-lg ${
-                isDark ? 'border-line bg-onyx text-white' : 'border-ink/10 bg-white text-ink'
-              }`}
+              className="pointer-events-none fixed z-50 rounded-sm border border-ink/10 bg-white px-3 py-1.5 font-body text-xs font-medium text-ink shadow-sm"
             >
               {tip.label}
             </m.div>
@@ -224,18 +218,16 @@ export default function WorkspaceSidebar() {
   );
 }
 
-function ToggleButton({ collapsed, isDark, onClick }: { collapsed: boolean; isDark?: boolean; onClick: () => void }) {
+function ToggleButton({ collapsed, isDark, onClick }: { collapsed: boolean; isDark: boolean; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
       aria-label={collapsed ? 'Buka sidebar' : 'Ringkas sidebar'}
       aria-expanded={!collapsed}
-      className={`grid size-8 place-items-center rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-blaze ${
-        isDark ? 'text-mute hover:bg-white/5 hover:text-white' : 'text-ink/60 hover:bg-ink/5 hover:text-ink'
-      }`}
+      className={`grid size-8 place-items-center rounded-sm transition-colors focus-visible:outline-2 focus-visible:outline-blaze ${isDark ? 'text-white hover:bg-white/5' : 'text-ink hover:bg-ink/5'}`}
     >
-      <ChevronsLeft className={`size-4 transition-transform duration-300 ${collapsed ? 'rotate-180' : ''}`} />
+      <ChevronsLeft strokeWidth={1.5} className={`size-4 ${collapsed ? 'rotate-180' : ''}`} />
     </button>
   );
 }

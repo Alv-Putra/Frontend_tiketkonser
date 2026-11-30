@@ -24,7 +24,7 @@ describe('WorkspaceTopBar', () => {
 
   it('renders search input and profile button', () => {
     render(<WorkspaceTopBar />);
-    expect(screen.getByPlaceholderText('Cari di workspace…')).toBeInTheDocument();
+    expect(screen.getByRole('searchbox', { name: 'Cari di workspace' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /menu profil/i })).toBeInTheDocument();
   });
 

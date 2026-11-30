@@ -101,7 +101,7 @@ export default function WorkspaceLogin({ role }: { role: WorkspaceRole }) {
       return;
     }
 
-    const result = await login(form.email, form.password, { mockFallback: false, role });
+    const result = await login(form.email, form.password, { role });
 
     if (result.success && result.user) {
       reset(rateLimitKey);

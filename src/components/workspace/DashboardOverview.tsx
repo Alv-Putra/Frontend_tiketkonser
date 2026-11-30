@@ -1,12 +1,12 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { ArrowDownRight, ArrowUpRight, Banknote, CalendarDays, Minus, ShoppingBag, Ticket } from 'lucide-react';
+import { CalendarDays } from 'lucide-react';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { formatCurrency } from '@/lib/formatters';
 import type { DashboardChartQuery } from '@/services/dashboardService';
 import type { DashboardChart, DashboardChartData, DashboardChartInterval } from '@/types/dashboard';
-import { DashboardFrame, DashboardHeader, DashboardNotice, Panel, PanelHead, RefreshButton, dashboardOrderStatus } from './DashboardKit';
+import { DashboardFrame, DashboardHeader, DashboardNotice, Panel, RefreshButton, dashboardOrderStatus } from './DashboardKit';
 import DashboardTrend from './DashboardTrend';
 
 type MetricKey = keyof DashboardChartData['summary'];
@@ -16,11 +16,11 @@ const number = new Intl.NumberFormat('id-ID');
 const percent = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const date = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const jakartaDay = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit' });
-const filterClass = 'min-h-11 rounded-xl border border-ink/15 bg-white text-sm font-semibold text-ink [color-scheme:light] hover:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze';
+const filterClass = 'min-h-11 rounded-md border border-ink/15 bg-white text-sm font-medium text-ink [color-scheme:light] transition-colors hover:border-ink/30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze';
 const metricLabels = {
-  gross_sales: { title: 'Penjualan kotor', icon: Banknote },
-  tickets_sold: { title: 'Tiket terjual', icon: Ticket },
-  paid_orders: { title: 'Pesanan lunas', icon: ShoppingBag },
+  gross_sales: 'Penjualan kotor',
+  tickets_sold: 'Tiket terjual',
+  paid_orders: 'Pesanan lunas',
 } as const;
 
 export function dateQuery(days: number, interval: DashboardChartInterval) {
@@ -38,33 +38,26 @@ function MetricCards({ data, metric, onMetric }: {
   return (
     <div role="group" aria-label="Metrik penjualan" className="grid grid-cols-2 gap-3 lg:grid-cols-3">
       {(Object.keys(metricLabels) as MetricKey[]).map((key, index) => {
-        const { title, icon: Icon } = metricLabels[key];
+        const title = metricLabels[key];
         const { value, previous, change_pct: change } = data.summary[key];
         const format = key === 'gross_sales' ? formatCurrency : number.format;
-        const ChangeIcon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : Minus;
-        const tone = change > 0 ? 'bg-status-success/45' : change < 0 ? 'bg-status-danger/40' : 'bg-ink/5';
+        const active = metric === key;
 
         return (
           <button
             key={key}
             type="button"
-            aria-pressed={metric === key}
+            aria-pressed={active}
             onClick={() => onMetric(key)}
-            className={`flex min-w-0 flex-col rounded-2xl border bg-white p-3 text-left hover:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze sm:p-5 ${metric === key ? 'border-blaze/60' : 'border-ink/10'} ${index === 0 ? 'col-span-2 lg:col-span-1' : ''}`}
+            className={`relative flex min-w-0 flex-col rounded-lg border bg-white p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze sm:p-5 ${active ? 'border-ink/25' : 'border-ink/10 hover:border-ink/20'} ${index === 0 ? 'col-span-2 lg:col-span-1' : ''}`}
           >
             <span className="sr-only">Tampilkan tren</span>
-            <span className="flex w-full flex-wrap items-center justify-between gap-2">
-              <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-ink/75">
-                <Icon className="size-4 shrink-0" aria-hidden="true" /> {title}
-              </span>
-              {change !== null && (
-                <span className={`inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-xs font-bold tabular-nums text-ink ${tone}`}>
-                  <ChangeIcon aria-hidden="true" className="size-3.5" />{percent.format(change)}%
-                </span>
-              )}
+            {active && <span aria-hidden="true" className="absolute inset-x-5 top-0 h-0.5 bg-blaze" />}
+            <span className="text-sm text-ink/60">{title}</span>
+            <span className="mt-3 max-w-full wrap-anywhere font-display text-2xl font-semibold leading-none tabular-nums sm:text-3xl">{format(value)}</span>
+            <span className="mt-3 font-mono text-xs tabular-nums text-ink/45">
+              {change === null ? `Sebelumnya ${format(previous)}` : `${percent.format(change)}% vs periode lalu`}
             </span>
-            <span className="mt-3 max-w-full wrap-anywhere font-display text-2xl font-extrabold leading-none tracking-tight tabular-nums sm:text-3xl">{format(value)}</span>
-            <span className="mt-2 text-xs leading-relaxed tabular-nums text-ink/70">Sebelumnya {format(previous)}</span>
           </button>
         );
       })}
@@ -76,50 +69,38 @@ function OrderDistribution({ chart }: { chart: DashboardChart }) {
   const values = chart.series[0]?.data ?? [];
   const entries = chart.labels.map((key, index) => ({
     key,
-    ...(dashboardOrderStatus[key] ?? { label: key, color: 'var(--color-line)' }),
+    ...(dashboardOrderStatus[key] ?? { label: key, color: 'var(--color-mute)' }),
     count: values[index] ?? 0,
   }));
   const total = entries.reduce((sum, entry) => sum + entry.count, 0);
-  let offset = 0;
-  const stops: string[] = [];
-  for (const { color, count } of entries) {
-    if (count === 0) continue;
-    const end = offset + 100 * count / total;
-    stops.push(`${color} ${offset}% ${end}%`);
-    offset = end;
-  }
-
-  const ring = stops.length > 1
-    ? `conic-gradient(${stops.join(', ')})`
-    : entries.find(({ count }) => count > 0)?.color ?? 'var(--color-paper)';
 
   return (
     <Panel>
-      <PanelHead title="Status pesanan" />
-      <div className="mb-4 flex justify-center">
-        <div
-          className="grid size-32 place-items-center rounded-full p-3 sm:size-36"
-          style={{ background: ring }}
-        >
-          <div className="grid size-full place-content-center rounded-full bg-white text-center">
-            <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums">{number.format(total)}</span>
-            <span className="text-xs text-ink/70">Total pesanan</span>
-          </div>
-        </div>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">Status pesanan</h2>
+        <p className="text-right">
+          <span className="block font-display text-2xl font-semibold leading-none tabular-nums">{number.format(total)}</span>
+          <span className="text-xs text-ink/60">pesanan</span>
+        </p>
+      </div>
+      <div aria-hidden="true" className="flex h-2 gap-0.5 overflow-hidden rounded-xs">
+        {total ? entries.filter(({ count }) => count).map(({ key, color, count }) => (
+          <span key={key} className="h-full" style={{ flexGrow: count, backgroundColor: color }} />
+        )) : <span className="h-full flex-1 bg-paper" />}
       </div>
       {total > 0 ? (
-        <ul className="grid gap-1.5">
+        <ul className="mt-5 grid gap-2">
           {entries.map(({ key, label, count, color }) => (
-            <li key={key} className="flex min-w-0 items-center justify-between gap-3 text-xs sm:text-sm">
-              <span className="flex items-center gap-2 text-ink/75">
+            <li key={key} className={`flex min-w-0 items-center justify-between gap-3 text-sm ${count ? '' : 'text-ink/45'}`}>
+              <span className="flex items-center gap-2">
                 <span aria-hidden="true" className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
                 {label}
               </span>
-              <span className="font-semibold tabular-nums">{number.format(count)}</span>
+              <span className="font-mono tabular-nums">{number.format(count)}</span>
             </li>
           ))}
         </ul>
-      ) : <p className="text-center text-sm text-ink/70">Belum ada pesanan pada periode ini.</p>}
+      ) : <p className="mt-5 text-sm text-ink/60">Belum ada pesanan pada periode ini</p>}
     </Panel>
   );
 }
@@ -148,8 +129,8 @@ function AnalyticsContent({ load, days, interval, metric, onMetric }: {
       {data && (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-            <p className="text-xs font-semibold text-ink/70">{date.format(new Date(data.meta.start_date))} – {date.format(new Date(data.meta.end_date))}</p>
-            <p className="text-xs text-ink/70">Dibanding periode sebelumnya</p>
+            <p className="font-mono text-xs tabular-nums text-ink/60">{date.format(new Date(data.meta.start_date))} – {date.format(new Date(data.meta.end_date))}</p>
+            <p className="text-xs text-ink/45">Dibanding periode sebelumnya</p>
           </div>
           <MetricCards data={data} metric={metric} onMetric={onMetric} />
           <div className="grid gap-3 xl:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
@@ -178,7 +159,7 @@ export default function DashboardOverview({ title, subtitle, load, children }: {
     <DashboardFrame>
       <DashboardHeader title={title} subtitle={subtitle}>
         <label className="relative inline-flex items-center">
-          <CalendarDays aria-hidden="true" className="pointer-events-none absolute left-3 size-4 text-ink/75" />
+          <CalendarDays aria-hidden="true" strokeWidth={1.5} className="pointer-events-none absolute left-3 size-4 text-ink/45" />
           <span className="sr-only">Periode analitik</span>
           <select
             value={days}

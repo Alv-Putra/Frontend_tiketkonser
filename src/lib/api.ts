@@ -1,4 +1,4 @@
-import { getItem, removeItem, StorageKeys } from '@/lib/storage';
+import { getItem, removeItem, setItem, StorageKeys } from '@/lib/storage';
 
 const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
 
@@ -50,7 +50,31 @@ export function buildUrl(path) {
   return `${baseUrl}/${path}`;
 }
 
-export async function apiFetch(path: string, options: ApiFetchOptions = {}) {
+let refreshing: Promise<boolean> | null = null;
+
+// Satu refresh bersama: backend merotasi refresh token, jadi jangan dipanggil paralel.
+function refreshAccessToken(): Promise<boolean> {
+  refreshing ??= fetch(buildUrl('/api/auth/refresh-token'), {
+    method: 'POST',
+    headers: { Accept: 'application/json' },
+    credentials: 'include',
+  })
+    .then(async (res) => {
+      const token = res.ok ? (await res.json())?.data?.accessToken : null;
+      if (typeof token !== 'string' || !token) return false;
+      setItem(StorageKeys.AUTH_TOKEN, token);
+      return true;
+    })
+    .catch(() => false)
+    .finally(() => { refreshing = null; });
+  return refreshing;
+}
+
+export function apiFetch(path: string, options: ApiFetchOptions = {}) {
+  return request(path, options, true);
+}
+
+async function request(path: string, options: ApiFetchOptions, canRefresh: boolean) {
   const {
     method = 'GET',
     body,
@@ -80,6 +104,10 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}) {
   const payload = contentType.includes('application/json') ? await res.json() : null;
 
   if (res.status === 401 && auth) {
+    // Access token kedaluwarsa: perbarui lewat cookie refresh lalu ulangi sekali.
+    if (canRefresh && token && await refreshAccessToken()) {
+      return request(path, options, false);
+    }
     clearSession();
     if (unauthorizedHandler) {
       unauthorizedHandler();

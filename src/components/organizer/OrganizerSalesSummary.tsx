@@ -1,5 +1,4 @@
 import { m, useReducedMotion } from 'framer-motion';
-import { Banknote, ClipboardList, Ticket, TicketCheck } from 'lucide-react';
 import { formatCurrency } from '@/lib/formatters';
 import type { OrganizerDashboardSales } from '@/types/dashboard';
 import { MetricGrid, Panel, PanelHead, ease } from '@/components/workspace/DashboardKit';
@@ -44,10 +43,10 @@ export default function OrganizerSalesSummary({ summary, tickets }: {
   return (
     <>
       <MetricGrid items={[
-        { label: 'Pendapatan tiket', value: formatCurrency(summary.revenue), icon: Banknote },
-        { label: 'Pesanan lunas', value: numberFormat.format(summary.paid_orders), icon: ClipboardList },
-        { label: 'Tiket terbayar', value: numberFormat.format(summary.paid_tickets), icon: TicketCheck },
-        { label: 'Kuota tersedia', value: numberFormat.format(Math.max(0, summary.quota - summary.sold)), icon: Ticket, note: `Dari ${numberFormat.format(summary.quota)} tiket` },
+        { label: 'Pendapatan tiket', value: formatCurrency(summary.revenue) },
+        { label: 'Pesanan lunas', value: numberFormat.format(summary.paid_orders) },
+        { label: 'Tiket terbayar', value: numberFormat.format(summary.paid_tickets) },
+        { label: 'Kuota tersedia', value: numberFormat.format(Math.max(0, summary.quota - summary.sold)), note: `Dari ${numberFormat.format(summary.quota)} tiket` },
       ]} />
       <TicketSales tickets={tickets} />
     </>

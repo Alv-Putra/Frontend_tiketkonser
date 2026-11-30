@@ -13,12 +13,12 @@ export default function AdminDashboard() {
   return (
     <DashboardOverview
       title="Dashboard admin"
-      subtitle="Pantau penjualan, aktivitas platform, dan pengajuan konser."
+      subtitle="Penjualan, aktivitas platform, dan pengajuan konser"
       load={fetchAdminCharts}
     >
       <section aria-labelledby="operasional-platform" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="operasional-platform" className="font-display text-xl font-extrabold">Operasional platform</h2>
+          <h2 id="operasional-platform" className="font-display text-xl font-semibold">Operasional platform</h2>
           <RefreshButton loading={status === 'loading'} refresh={refresh} />
         </div>
         {status === 'error' && (

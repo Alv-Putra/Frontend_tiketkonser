@@ -4,7 +4,6 @@ import authService, {
   normalizeUser,
   decodeJwtPayload,
   mapRole,
-  createMockToken,
 } from '@/services/authService';
 import { StorageKeys, getItem, setItem } from '@/lib/storage';
 
@@ -86,20 +85,11 @@ describe('authService', () => {
       expect(result.user.name).toBe('');
     });
 
-    it('falls back to mock user when backend fails and credentials match', async () => {
-      fetchMock.mockRejectedValue(new Error('Backend offline'));
-      const result = await authService.login('admin@conserid.com', 'Admin123');
-      expect(result.user.email).toBe('admin@conserid.com');
-      expect(result.user.role).toBe('admin');
-      expect(result.token).toContain('mock.');
-      expect(getItem(StorageKeys.AUTH_USER).role).toBe('admin');
-    });
-
-    it('tanpa cadangan mock: akun mock tetap ditolak saat backend menolak', async () => {
+    it('akun mock lama ditolak saat backend menolak', async () => {
       fetchMock.mockResolvedValue(
         jsonResponse({ ok: false, status: 401, body: { success: false, message: 'Email Atau Password Salah' } })
       );
-      await expect(authService.login('admin@conserid.com', 'Admin123', { mockFallback: false })).rejects.toThrow(
+      await expect(authService.login('admin@conserid.com', 'Admin123')).rejects.toThrow(
         'Email Atau Password Salah'
       );
       expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
@@ -110,7 +100,7 @@ describe('authService', () => {
         jsonResponse({ ok: false, status: 403, body: { success: false, message: 'Akun ini tidak memiliki akses admin' } })
       );
       await expect(
-        authService.login('buyer@mail.com', 'Password123', { mockFallback: false, role: 'admin' })
+        authService.login('buyer@mail.com', 'Password123', { role: 'admin' })
       ).rejects.toThrow('Akun ini tidak memiliki akses admin');
       expect(fetchMock.mock.calls[0][1].body).toBe(
         JSON.stringify({ email: 'buyer@mail.com', password: 'Password123', role: 'admin' })
@@ -118,22 +108,18 @@ describe('authService', () => {
       expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
     });
 
-    it('tanpa cadangan mock: memberi pesan jelas saat backend tidak bisa dihubungi', async () => {
+    it('memberi pesan jelas saat backend tidak bisa dihubungi', async () => {
       fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
-      await expect(authService.login('admin@conserid.com', 'Admin123', { mockFallback: false })).rejects.toMatchObject({
+      await expect(authService.login('admin@conserid.com', 'Admin123')).rejects.toMatchObject({
         code: 'NETWORK_ERROR',
         message: 'Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.',
       });
     });
 
-    it('re-throws error when backend fails and credentials do not match mock user', async () => {
+    it('meneruskan error lain apa adanya', async () => {
       fetchMock.mockRejectedValue(new Error('Backend offline'));
-      await expect(authService.login('wrong@conserid.com', 'Admin123')).rejects.toThrow('Backend offline');
-    });
-
-    it('handles falsy email when backend fails', async () => {
-      fetchMock.mockRejectedValue(new Error('Backend offline'));
-      await expect(authService.login(null, 'Admin123')).rejects.toThrow('Backend offline');
+      await expect(authService.login('admin@conserid.com', 'Admin123')).rejects.toThrow('Backend offline');
+      expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
     });
   });
 
@@ -353,18 +339,6 @@ describe('authService', () => {
   });
 
   describe('admin user management', () => {
-    it('getAllUsers returns the user list', async () => {
-      fetchMock.mockResolvedValue(jsonResponse({ body: { success: true, data: [{ id: '1', email: 'a@b.c' }] } }));
-      await expect(authService.getAllUsers()).resolves.toEqual([{ id: '1', email: 'a@b.c' }]);
-    });
-
-    it('falls back to mockUsers when getAllUsers fails', async () => {
-      fetchMock.mockRejectedValue(new Error('Backend offline'));
-      const users = await authService.getAllUsers();
-      expect(users.length).toBeGreaterThan(0);
-      expect(users[0].role).toBe('admin');
-    });
-
     it('getUserById targets the given id', async () => {
       fetchMock.mockResolvedValue(jsonResponse({ body: { success: true, data: { id: '3' } } }));
       await authService.getUserById(3);
@@ -433,9 +407,5 @@ describe('authService', () => {
       expect(mapRole('admin')).toBe('admin');
     });
 
-    it('createMockToken returns a formatted token', () => {
-      const token = createMockToken({ email: 'a@b.c', role: 'admin' });
-      expect(token).toMatch(/^mock\..+\.signature$/);
-    });
   });
 });

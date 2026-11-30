@@ -18,7 +18,6 @@ import useMonitoringStore from '@/stores/monitoringStore';
 
 export default function AdminConcertsPage() {
   const concerts = useMonitoringStore((state) => state.concerts);
-  const toggleConcertSales = useMonitoringStore((state) => state.toggleConcertSales);
   const fetchAdminData = useMonitoringStore((state) => state.fetchAdminData);
 
   const [search, setSearch] = useState('');
@@ -55,7 +54,7 @@ export default function AdminConcertsPage() {
   const totalSold = concerts.reduce((acc, c) => acc + c.sold, 0);
   const totalQuota = concerts.reduce((acc, c) => acc + c.quota, 0);
   const openedCount = concerts.filter((c) => c.salesOpen).length;
-  const soldOutCount = concerts.filter((c) => !c.salesOpen || c.sold >= c.quota).length;
+  const soldOutCount = concerts.filter((c) => !c.salesOpen || (c.quota > 0 && c.sold >= c.quota)).length;
   const capacityPct = totalQuota > 0 ? ((totalSold / totalQuota) * 100).toFixed(1) : '0';
 
   const handleExport = () => {
@@ -166,7 +165,7 @@ export default function AdminConcertsPage() {
                   </tr>
                 ) : (
                   filteredConcerts.map((c) => {
-                  const pct = Math.round((c.sold / c.quota) * 100);
+                  const pct = c.quota ? Math.round((c.sold / c.quota) * 100) : 0;
                   return (
                     <tr key={c.id} className="hover:bg-ink/[0.03] transition-colors">
                       <td className="py-3 font-medium text-ink">
@@ -194,12 +193,14 @@ export default function AdminConcertsPage() {
                           >
                             Detail
                           </Link>
+                          {/* Backend belum punya endpoint buka/tutup penjualan. */}
                           <button
-                            onClick={() => toggleConcertSales(c.id)}
                             type="button"
-                            className="px-2.5 py-1 rounded-full bg-ink/5 hover:bg-border-hover border border-ink/20 text-[11px] text-blaze font-medium transition-colors"
+                            disabled
+                            title="Segera"
+                            className="cursor-not-allowed rounded-sm border border-ink/10 px-2.5 py-1 text-[11px] font-medium text-ink/45"
                           >
-                            {c.salesOpen ? 'Tutup' : 'Buka'}
+                            {c.salesOpen ? 'Tutup' : 'Buka'} · Segera
                           </button>
                         </div>
                       </td>

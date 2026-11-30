@@ -25,9 +25,7 @@ export default function WorkspaceTopBar() {
   const roleLabel = isOrganizer ? 'Organizer' : 'Admin';
   const name = user?.name || user?.full_name || roleLabel;
   const isDark = workspaceTheme === 'dark';
-  const profileAction = `flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blaze ${
-    isDark ? 'text-white hover:bg-white/5' : 'text-ink hover:bg-ink/5'
-  }`;
+  const profileAction = 'flex min-h-11 w-full items-center justify-between rounded-sm px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-blaze';
 
   const handleLogout = async () => {
     setProfileOpen(false);
@@ -43,26 +41,18 @@ export default function WorkspaceTopBar() {
     }`}>
       <span className="min-w-0 truncate text-sm font-semibold md:hidden">{roleLabel}</span>
       {/* Pencarian memakai data monitoring admin; organizer belum punya endpoint cari. */}
-      {isOrganizer ? (
-        <span className="hidden md:block" />
-      ) : (
-        <div className="relative hidden w-72 md:block lg:w-96">
-          <Search aria-hidden="true" className={`absolute left-3 top-1/2 size-4 -translate-y-1/2 ${isDark ? 'text-mute' : 'text-ink/45'}`} />
-          <input
-            type="search"
-            name="workspace-search"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Cari di workspace…"
-            aria-label="Cari di workspace"
-            className={`min-h-11 w-full rounded-xl border py-2.5 pl-9 pr-4 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-blaze ${
-              isDark
-                ? 'border-line bg-onyx text-white placeholder:text-mute'
-                : 'border-ink/10 bg-paper text-ink placeholder:text-ink/45'
-            }`}
-          />
-        </div>
-      )}
+      {isOrganizer ? <span className="hidden md:block" /> : <div className="relative hidden w-72 md:block lg:w-96">
+        <Search aria-hidden="true" strokeWidth={1.5} className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink/45" />
+        <input
+          type="search"
+          name="workspace-search"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Cari"
+          aria-label="Cari di workspace"
+          className="min-h-11 w-full rounded-md border border-ink/10 bg-white py-2.5 pl-9 pr-4 text-sm text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-blaze"
+        />
+      </div>}
 
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
@@ -94,35 +84,15 @@ export default function WorkspaceTopBar() {
             }
           }}
         >
-          <button
-            ref={profileButton}
-            type="button"
-            aria-expanded={profileOpen}
-            aria-controls="workspace-profile"
-            aria-label="Menu profil"
-            onClick={() => setProfileOpen(!profileOpen)}
-            className={`flex min-h-11 items-center gap-2 rounded-xl border px-2 text-left hover:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze transition-colors ${
-              isDark
-                ? 'border-line bg-onyx text-white'
-                : 'border-ink/10 bg-white text-ink shadow-xs'
-            }`}
-          >
-            <span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-blaze/15 text-blaze text-xs font-bold uppercase">{name[0]}</span>
+          <button ref={profileButton} type="button" aria-expanded={profileOpen} aria-controls="workspace-profile" aria-label="Menu profil" onClick={() => setProfileOpen(!profileOpen)} className="flex min-h-11 items-center gap-2 rounded-md border border-ink/10 bg-white px-2 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
+            <span aria-hidden="true" className="grid size-7 place-items-center rounded-xs bg-paper text-xs font-semibold uppercase">{name[0]}</span>
             <span className="hidden max-w-36 sm:block">
-              <span className="block truncate text-xs font-semibold">{name}</span>
-              <span className={`block text-xs ${isDark ? 'text-mute' : 'text-ink/60'}`}>{roleLabel}</span>
+              <span className="block truncate text-xs font-medium">{name}</span>
+              <span className="block text-xs text-ink/60">{roleLabel}</span>
             </span>
             <ChevronDown aria-hidden="true" className={`size-4 ${isDark ? 'text-mute' : 'text-ink/45'}`} />
           </button>
-          <div
-            id="workspace-profile"
-            hidden={!profileOpen}
-            className={`absolute right-0 mt-2 w-44 rounded-xl border p-2 shadow-xl ${
-              isDark
-                ? 'border-line bg-onyx text-white'
-                : 'border-ink/10 bg-white text-ink shadow-lg'
-            }`}
-          >
+          <div id="workspace-profile" hidden={!profileOpen} className="absolute right-0 mt-2 w-44 rounded-md border border-ink/10 bg-white p-1 shadow-sm">
             <Link href="/" className={profileAction}>Lihat beranda <ArrowRight aria-hidden="true" className="size-4" /></Link>
             <button type="button" onClick={handleLogout} className={profileAction}>Keluar akun <LogOut aria-hidden="true" className="size-4" /></button>
           </div>

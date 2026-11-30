@@ -86,10 +86,7 @@ export interface Concert {
 
 export type Artist = ApiRecord;
 export type Payment = ApiRecord;
-export type Approval = ApiRecord;
 export type MonitoringOrder = ApiRecord;
 export type MonitoringUser = ApiRecord;
-export type AdminMetrics = ApiRecord | null;
-export type OrganizerMetrics = ApiRecord | null;
 
 export type FormErrors = Record<string, string>;

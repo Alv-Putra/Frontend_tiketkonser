@@ -410,33 +410,6 @@ export const mockFestivals = [
   },
 ];
 
-export const mockUsers = [
-  {
-    id: 'u1',
-    name: 'Admin',
-    email: 'admin@conserid.com',
-    phone: '081234567890',
-    role: 'admin',
-    password: 'Admin123',
-  },
-  {
-    id: 'u2',
-    name: 'Organizer',
-    email: 'organizer@conserid.com',
-    phone: '081234567891',
-    role: 'organizer',
-    password: 'Organizer123',
-  },
-  {
-    id: 'u3',
-    name: 'Customer',
-    email: 'customer@conserid.com',
-    phone: '081234567892',
-    role: 'customer',
-    password: 'Customer123',
-  },
-];
-
 export const mockOrganizers = [
   { id: 'org1', name: 'Java Festival Production', email: 'java@festival.id', festivals: ['f1'] },
   { id: 'org2', name: 'Live Nation Indonesia', email: 'contact@livenation.id', festivals: ['f2', 'f4', 'f9'] },

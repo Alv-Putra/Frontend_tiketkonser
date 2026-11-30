@@ -1,17 +1,10 @@
 import { getItem, setItem, removeItem, StorageKeys } from '@/lib/storage';
 import { ApiError, apiFetch, clearSession } from '@/lib/api';
-import { mockUsers } from '@/services/mockData';
 
 const ROLE_BUYER_TO_CUSTOMER = 'customer';
 
 function mapRole(role) {
   return role === 'buyer' ? ROLE_BUYER_TO_CUSTOMER : role;
-}
-
-export function createMockToken(user) {
-  const payloadObj = { sub: 1, email: user.email, role: user.role };
-  const encoded = btoa(JSON.stringify(payloadObj));
-  return `mock.${encoded}.signature`;
 }
 
 export function normalizeUser(raw) {
@@ -52,14 +45,12 @@ export function decodeJwtPayload(token) {
 }
 
 export interface LoginOptions {
-  /** false = hanya backend, tanpa cadangan akun mock (dipakai login admin). */
-  mockFallback?: boolean;
   /** Minta backend menolak akun dengan role lain sebelum sesi dibuat. */
   role?: 'admin' | 'organizer' | 'buyer';
 }
 
 export class AuthService {
-  async login(email, password, { mockFallback = true, role }: LoginOptions = {}) {
+  async login(email, password, { role }: LoginOptions = {}) {
     try {
       const data = await apiFetch('/api/auth/login', {
         method: 'POST',
@@ -71,33 +62,12 @@ export class AuthService {
       setItem(StorageKeys.AUTH_USER, user);
       return { user, token: data.accessToken };
     } catch (error) {
-      if (!mockFallback) {
-        // fetch gagal total (TypeError) = backend tidak bisa dihubungi.
-        if (error instanceof TypeError) {
-          throw new ApiError('Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.', {
-            code: 'NETWORK_ERROR',
-            status: 0,
-          });
-        }
-        throw error;
-      }
-      const normalizedEmail = (email || '').trim().toLowerCase();
-      const mockUser = mockUsers.find(
-        (u) => u.email.toLowerCase() === normalizedEmail && u.password === password
-      );
-      if (mockUser) {
-        const user = normalizeUser({
-          id: mockUser.id,
-          public_id: mockUser.id,
-          name: mockUser.name,
-          full_name: mockUser.name,
-          email: mockUser.email,
-          role: mockUser.role,
+      // fetch gagal total (TypeError) = backend tidak bisa dihubungi.
+      if (error instanceof TypeError) {
+        throw new ApiError('Tidak dapat terhubung ke server. Pastikan backend sedang berjalan.', {
+          code: 'NETWORK_ERROR',
+          status: 0,
         });
-        const mockToken = createMockToken(user);
-        setItem(StorageKeys.AUTH_TOKEN, mockToken);
-        setItem(StorageKeys.AUTH_USER, user);
-        return { user, token: mockToken };
       }
       throw error;
     }
@@ -232,23 +202,6 @@ export class AuthService {
       body: { token },
     });
     return (data && data.message) || null;
-  }
-
-  async getAllUsers() {
-    try {
-      return await apiFetch('/api/users');
-    } catch {
-      return mockUsers.map((u) => ({
-        id: u.id,
-        public_id: u.id,
-        name: u.name,
-        full_name: u.name,
-        email: u.email,
-        role: u.role,
-        is_active: true,
-        created_at: new Date().toISOString(),
-      }));
-    }
   }
 
   async getUserById(id) {

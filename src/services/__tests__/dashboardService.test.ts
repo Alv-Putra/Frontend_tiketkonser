@@ -1,5 +1,9 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import {
+  approveAdminEvent,
+  fetchAdminEventDocuments,
+  fetchAdminEvents,
+  rejectAdminEvent,
   checkInTicket,
   createOrganizerEvent,
   createOrganizerTicket,
@@ -48,6 +52,24 @@ test('menggunakan endpoint dashboard dan check-in sesuai kontrak backend', async
   expect(apiFetch).toHaveBeenNthCalledWith(4, '/api/v1/check-in', {
     method: 'POST', body: { event_id: '23', qr_token: 'qr-token' },
   });
+});
+
+test('memanggil endpoint review event admin', async () => {
+  jest.mocked(apiFetch).mockReset().mockResolvedValue({});
+
+  await fetchAdminEvents('pending_review');
+  await fetchAdminEvents('rejected', 3);
+  await fetchAdminEventDocuments('7');
+  await approveAdminEvent('7');
+  await rejectAdminEvent('7', 'Izin venue kedaluwarsa');
+
+  expect(jest.mocked(apiFetch).mock.calls).toEqual([
+    ['/api/v1/admin/events?status=pending_review&page=1&limit=10'],
+    ['/api/v1/admin/events?status=rejected&page=3&limit=10'],
+    ['/api/v1/admin/event/7/documents'],
+    ['/api/v1/admin/event/7/approve', { method: 'PUT' }],
+    ['/api/v1/admin/event/7/reject', { method: 'PUT', body: { reason: 'Izin venue kedaluwarsa' } }],
+  ]);
 });
 
 test('mengirim filter analitik hanya saat diberikan', async () => {

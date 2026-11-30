@@ -1,6 +1,9 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import type {
   AdminDashboardData,
+  AdminEvent,
+  AdminEventList,
+  AdminEventStatus,
   CityOption,
   DashboardChartData,
   DashboardChartInterval,
@@ -23,6 +26,22 @@ import type {
 
 export function fetchAdminDashboard(): Promise<AdminDashboardData> {
   return apiFetch('/api/v1/admin/dashboard');
+}
+
+export function fetchAdminEvents(status: AdminEventStatus, page = 1): Promise<AdminEventList> {
+  return apiFetch(`/api/v1/admin/events?status=${status}&page=${page}&limit=10`);
+}
+
+export function fetchAdminEventDocuments(eventId: string): Promise<EventDocument[]> {
+  return apiFetch(`/api/v1/admin/event/${encodeURIComponent(eventId)}/documents`);
+}
+
+export function approveAdminEvent(eventId: string): Promise<AdminEvent> {
+  return apiFetch(`/api/v1/admin/event/${encodeURIComponent(eventId)}/approve`, { method: 'PUT' });
+}
+
+export function rejectAdminEvent(eventId: string, reason: string): Promise<AdminEvent> {
+  return apiFetch(`/api/v1/admin/event/${encodeURIComponent(eventId)}/reject`, { method: 'PUT', body: { reason } });
 }
 
 export function fetchOrganizerDashboardEvents(page: number): Promise<OrganizerDashboardEvents> {

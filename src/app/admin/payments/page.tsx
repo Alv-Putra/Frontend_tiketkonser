@@ -8,7 +8,6 @@ import useMonitoringStore from '@/stores/monitoringStore';
 
 export default function AdminPaymentsPage() {
   const payments = useMonitoringStore((state) => state.payments);
-  const verifyPayment = useMonitoringStore((state) => state.verifyPayment);
   const fetchAdminData = useMonitoringStore((state) => state.fetchAdminData);
 
   const [search, setSearch] = useState('');
@@ -51,28 +50,6 @@ export default function AdminPaymentsPage() {
     return matchSearch && matchStatus;
   });
 
-  const handleApprove = () => {
-    if (!selectedPayment) return;
-    verifyPayment(selectedPayment.id, true);
-    setSelectedPayment({
-      ...selectedPayment,
-      status: 'Terverifikasi'
-    });
-  };
-
-  const handleReject = () => {
-    if (!selectedPayment) return;
-    verifyPayment(selectedPayment.id, false);
-    setSelectedPayment({
-      ...selectedPayment,
-      status: 'Gagal'
-    });
-  };
-
-  const handleExport = () => {
-    alert('Daftar transaksi pembayaran berhasil diekspor.');
-  };
-
   return (
     <>
       {/* Header */}
@@ -101,12 +78,13 @@ export default function AdminPaymentsPage() {
             <span>Segarkan</span>
           </button>
           <button
-            onClick={handleExport}
             type="button"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-blaze hover:bg-tangerine text-ink text-xs font-semibold shadow-lg shadow-blaze/20 transition-all cursor-pointer"
+            disabled
+            className="flex cursor-not-allowed items-center gap-2 rounded-md border border-ink/10 px-3.5 py-2 text-xs font-semibold text-ink/45"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Ekspor transaksi</span>
+            <span className="font-mono text-[11px]">Segera</span>
           </button>
         </div>
       </div>
@@ -244,22 +222,26 @@ export default function AdminPaymentsPage() {
 
               {selectedPayment.status === 'Perlu verifikasi' ? (
                 <div className="grid grid-cols-2 gap-2">
+                  {/* Backend belum punya endpoint verifikasi manual. */}
                   <button
-                    onClick={handleApprove}
                     type="button"
-                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-status-success/25 hover:bg-status-success/40 text-ink border border-status-success/20 text-xs font-semibold transition-colors"
+                    disabled
+                    title="Segera"
+                    className="flex cursor-not-allowed items-center justify-center gap-1.5 rounded-md border border-ink/10 px-3 py-2.5 text-xs font-semibold text-ink/45"
                   >
                     <Check className="w-3.5 h-3.5" />
                     <span>Setujui</span>
                   </button>
                   <button
-                    onClick={handleReject}
                     type="button"
-                    className="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-status-danger/25 hover:bg-status-danger/40 text-ink border border-status-danger/20 text-xs font-semibold transition-colors"
+                    disabled
+                    title="Segera"
+                    className="flex cursor-not-allowed items-center justify-center gap-1.5 rounded-md border border-ink/10 px-3 py-2.5 text-xs font-semibold text-ink/45"
                   >
                     <X className="w-3.5 h-3.5" />
                     <span>Tolak</span>
                   </button>
+                  <p className="col-span-2 text-center font-mono text-[11px] text-ink/45">Verifikasi manual segera hadir</p>
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-ink/5 text-center text-xs text-ink/60">
