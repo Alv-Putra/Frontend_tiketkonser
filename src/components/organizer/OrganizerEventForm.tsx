@@ -194,7 +194,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
             <legend className="mb-1 inline-flex items-center gap-2 text-sm font-bold">
               <FileCheck2 className="size-4 text-blaze" aria-hidden="true" /> Berkas verifikasi
             </legend>
-            <p className="mb-3 text-xs text-ink/60">Wajib lengkap sebelum diajukan ke admin; boleh menyusul lewat tombol berkas di daftar event. PDF, JPG, atau PNG, maksimal 5 MB.</p>
+            <p className="mb-3 text-xs text-ink/60">Opsional; dapat menyusul lewat tombol berkas di daftar event. PDF, JPG, atau PNG, maksimal 5 MB.</p>
             <ul className="divide-y divide-ink/10 rounded-2xl border border-ink/10">
               {documentTypes.map((type) => (
                 <li key={type} className="grid gap-2 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)] sm:items-center">
