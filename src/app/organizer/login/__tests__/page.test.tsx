@@ -38,10 +38,7 @@ it('mengirim role organizer ke backend dan kembali ke halaman workspace yang dim
   submitOrganizerForm();
 
   await waitFor(() => {
-    expect(login).toHaveBeenCalledWith('organizer@tixo.id', 'Workspace123', {
-      mockFallback: false,
-      role: 'organizer',
-    });
+    expect(login).toHaveBeenCalledWith('organizer@tixo.id', 'Workspace123', { role: 'organizer' });
     expect(replace).toHaveBeenCalledWith('/organizer/sales?page=2');
   });
 });

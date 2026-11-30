@@ -99,7 +99,7 @@ describe('AdminLoginPage component', () => {
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
-      expect(loginMock).toHaveBeenCalledWith('admin@tixo.id', 'Admin123', { mockFallback: false, role: 'admin' });
+      expect(loginMock).toHaveBeenCalledWith('admin@tixo.id', 'Admin123', { role: 'admin' });
       expect(mockReplace).toHaveBeenCalledWith('/admin');
     });
   });

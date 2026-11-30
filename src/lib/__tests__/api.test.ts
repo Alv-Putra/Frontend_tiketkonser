@@ -203,6 +203,63 @@ describe('lib/api', () => {
       expect(getItem(StorageKeys.AUTH_USER)).toBeNull();
     });
 
+    describe('refresh token', () => {
+      const expired = () => jsonResponse({ ok: false, status: 401, body: { success: false, message: 'Token kedaluwarsa' } });
+      const refreshed = (accessToken: unknown) => jsonResponse({ body: { success: true, data: { accessToken } } });
+
+      it('memperbarui token lalu mengulang request sekali', async () => {
+        setItem(StorageKeys.AUTH_TOKEN, 'lama');
+        fetchMock
+          .mockResolvedValueOnce(expired())
+          .mockResolvedValueOnce(refreshed('baru'))
+          .mockResolvedValueOnce(jsonResponse({ body: { success: true, data: { ok: 1 } } }));
+
+        await expect(apiFetch('/api/x')).resolves.toEqual({ ok: 1 });
+        expect(fetchMock.mock.calls[1][0]).toBe('/api/auth/refresh-token');
+        expect(fetchMock.mock.calls[1][1]).toMatchObject({ method: 'POST', credentials: 'include' });
+        expect(fetchMock.mock.calls[2][1].headers.Authorization).toBe('Bearer baru');
+        expect(getItem(StorageKeys.AUTH_TOKEN)).toBe('baru');
+      });
+
+      it('request paralel yang kedaluwarsa memakai satu refresh', async () => {
+        setItem(StorageKeys.AUTH_TOKEN, 'lama');
+        fetchMock.mockImplementation(async (url, init) => {
+          if (url === '/api/auth/refresh-token') return refreshed('baru');
+          return init.headers.Authorization === 'Bearer baru' ? jsonResponse({ body: { data: url } }) : expired();
+        });
+
+        await expect(Promise.all([apiFetch('/api/a'), apiFetch('/api/b')])).resolves.toEqual(['/api/a', '/api/b']);
+        expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh-token')).toHaveLength(1);
+      });
+
+      it('menghapus sesi bila 401 lagi setelah refresh', async () => {
+        setItem(StorageKeys.AUTH_TOKEN, 'lama');
+        fetchMock.mockResolvedValueOnce(expired()).mockResolvedValueOnce(refreshed('baru')).mockResolvedValueOnce(expired());
+
+        await expect(apiFetch('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+        expect(fetchMock).toHaveBeenCalledTimes(3);
+        expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
+      });
+
+      it.each([
+        ['refresh ditolak', () => Promise.resolve(expired())],
+        ['respons tanpa token', () => Promise.resolve(refreshed(''))],
+        ['jaringan gagal', () => Promise.reject(new TypeError('offline'))],
+      ])('menghapus sesi bila %s', async (_, refresh) => {
+        setItem(StorageKeys.AUTH_TOKEN, 'lama');
+        fetchMock.mockResolvedValueOnce(expired()).mockImplementationOnce(refresh);
+
+        await expect(apiFetch('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+        expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
+      });
+
+      it('tidak mencoba refresh tanpa token tersimpan', async () => {
+        fetchMock.mockResolvedValue(expired());
+        await expect(apiFetch('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      });
+    });
+
     it('handles a response without a content-type header', async () => {
       fetchMock.mockResolvedValue({ ok: false, status: 503, headers: { get: () => null } });
       const err = await apiFetch('/api/x').catch((e) => e);

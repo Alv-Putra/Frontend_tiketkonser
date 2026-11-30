@@ -10,6 +10,7 @@ import Button from '@/components/ui/Button';
 import Toast from '@/components/ui/Toast';
 import useAuthStore from '@/stores/authStore';
 import { validateLoginForm } from '@/lib/validators';
+import { safeRedirect } from '@/lib/redirect';
 import { RATE_LIMIT } from '@/lib/constants';
 import useRateLimit from '@/hooks/useRateLimit';
 import type { FormErrors } from '@/types';
@@ -56,11 +57,11 @@ export default function LoginPage() {
       reset('login');
       const redirect = new URLSearchParams(window.location.search).get('redirect');
       if (result.user.role === 'admin') {
-        router.push(redirect || '/admin');
+        router.push(safeRedirect(redirect, '/admin'));
       } else if (result.user.role === 'organizer') {
-        router.push(redirect || '/organizer');
+        router.push(safeRedirect(redirect, '/organizer'));
       } else {
-        router.push(redirect || '/');
+        router.push(safeRedirect(redirect, '/'));
       }
     } else {
       setErrors(result.fieldErrors ?? {});
