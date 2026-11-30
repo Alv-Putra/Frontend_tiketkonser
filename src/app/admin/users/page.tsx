@@ -75,8 +75,8 @@ export default function AdminUsersPage() {
     setUpdatingId(targetUser.id);
     try {
       await updateUserStatus(targetUser.public_id || targetUser.id, nextStatus);
-    } catch {
-      alert('Gagal memperbarui status pengguna');
+    } catch (error) {
+      alert(error instanceof Error ? error.message : 'Gagal memperbarui status pengguna');
     } finally {
       setUpdatingId(null);
     }

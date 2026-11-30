@@ -6,9 +6,12 @@ import ProtectedRoute from '@/components/common/ProtectedRoute';
 import WorkspaceLayout from '@/components/workspace/WorkspaceLayout';
 import { ROLES } from '@/lib/constants';
 import { Ticket } from 'lucide-react';
+import { DashboardNotice } from '@/components/workspace/DashboardKit';
+import useMonitoringStore from '@/stores/monitoringStore';
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const loadError = useMonitoringStore((state) => state.loadError);
 
   if (pathname === '/admin/login') {
     return <>{children}</>;
@@ -29,7 +32,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       redirectTo="/admin/login"
       fallback={loadingFallback}
     >
-      <WorkspaceLayout>{children}</WorkspaceLayout>
+      <WorkspaceLayout>
+        {loadError && <DashboardNotice error>Data admin gagal dimuat: {loadError}</DashboardNotice>}
+        {children}
+      </WorkspaceLayout>
     </ProtectedRoute>
   );
 }

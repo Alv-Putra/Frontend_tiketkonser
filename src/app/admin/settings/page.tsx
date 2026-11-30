@@ -6,7 +6,6 @@ import useMonitoringStore from '@/stores/monitoringStore';
 
 export default function AdminSettingsPage() {
   const concerts = useMonitoringStore((state) => state.concerts);
-  const toggleConcertSales = useMonitoringStore((state) => state.toggleConcertSales);
 
   const [statusFilter, setStatusFilter] = useState('Semua');
 
@@ -51,7 +50,7 @@ export default function AdminSettingsPage() {
       {/* Concert Sales Management Cards */}
       <div className="space-y-4">
         {filteredConcerts.map((c) => {
-          const isFull = c.sold >= c.quota;
+          const isFull = c.quota > 0 && c.sold >= c.quota;
           return (
             <div
               key={c.id}
@@ -78,16 +77,13 @@ export default function AdminSettingsPage() {
                     </span>
                   </div>
 
+                  {/* Backend belum punya endpoint buka/tutup penjualan. */}
                   <button
-                    onClick={() => toggleConcertSales(c.id)}
                     type="button"
-                    className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                      c.salesOpen
-                        ? 'bg-status-danger/25 hover:bg-status-danger/40 text-ink border border-status-danger/20'
-                        : 'bg-status-success/25 hover:bg-status-success/40 text-ink border border-status-success/20'
-                    }`}
+                    disabled
+                    className="cursor-not-allowed rounded-md border border-ink/10 px-3.5 py-1.5 text-xs font-semibold text-ink/45"
                   >
-                    {c.salesOpen ? 'Tutup penjualan' : 'Buka penjualan'}
+                    {c.salesOpen ? 'Tutup penjualan' : 'Buka penjualan'} · Segera
                   </button>
                 </div>
               </div>

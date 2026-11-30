@@ -1,177 +1,68 @@
 import { create } from 'zustand';
 import monitoringService from '@/services/monitoringService';
-import type {
-  AdminMetrics,
-  Approval,
-  ApiRecord,
-  Artist,
-  Concert,
-  MonitoringOrder,
-  MonitoringUser,
-  OrganizerMetrics,
-  Payment,
-} from '@/types';
-
-export type Workspace = 'admin' | 'organizer' | string;
+import type { ApiRecord, Artist, Concert, MonitoringOrder, MonitoringUser, Payment } from '@/types';
 
 export interface MonitoringState {
-  workspace: Workspace;
-  activeConcertId: string;
   searchQuery: string;
   concerts: Concert[];
   artists: Artist[];
   orders: MonitoringOrder[];
   payments: Payment[];
   users: MonitoringUser[];
-  approvals: Approval[];
-  adminMetrics: AdminMetrics;
-  organizerMetrics: OrganizerMetrics;
-  setWorkspace: (workspace: Workspace) => void;
-  setActiveConcert: (concertId: string) => void;
+  /** Pesan gagal muat terakhir; null bila pemuatan terakhir berhasil. */
+  loadError: string | null;
   setSearchQuery: (query: string) => void;
-  toggleConcertSales: (concertId: string) => void;
-  verifyPayment: (paymentId: string, isApproved: boolean) => void;
-  addConcert: (concertData: ApiRecord) => void;
-  addArtist: (artistData: ApiRecord) => Artist;
-  addCategory: (concertId: string, categoryData: ApiRecord) => void;
-  refreshMetrics: () => void;
   fetchAdminData: () => Promise<void>;
   fetchUserData: (filters?: ApiRecord) => Promise<void>;
-  fetchOrganizerData: () => Promise<void>;
-  approveEvent: (eventId: string | number) => Promise<void>;
   updateUserStatus: (userId: string | number, isActive: boolean) => Promise<void>;
 }
 
-export const useMonitoringStore = create<MonitoringState>()((set, get) => ({
-  workspace: 'admin',
-  activeConcertId: 'c1',
-  searchQuery: '',
-  concerts: monitoringService.getConcerts(),
-  artists: monitoringService.getArtists(),
-  orders: monitoringService.getOrders(),
-  payments: monitoringService.getPayments(),
-  users: monitoringService.getUsers(),
-  approvals: monitoringService.getApprovals(),
-  adminMetrics: monitoringService.getAdminMetrics(),
-  organizerMetrics: monitoringService.getOrganizerMetrics('c1'),
+const snapshot = () => ({
+  concerts: [...monitoringService.concerts],
+  artists: [...monitoringService.artists],
+  orders: [...monitoringService.orders],
+  payments: [...monitoringService.payments],
+  users: [...monitoringService.users],
+});
 
-  setWorkspace: (workspace) => {
-    set({ workspace });
-  },
+const errorMessage = (error: unknown) => (error instanceof Error ? error.message : 'Data gagal dimuat');
 
-  setActiveConcert: (activeConcertId) => {
-    set({
-      activeConcertId,
-      organizerMetrics: monitoringService.getOrganizerMetrics(activeConcertId)
-    });
-  },
+export const useMonitoringStore = create<MonitoringState>()((set) => {
+  // Sukses atau gagal, tampilkan isi service apa adanya; error tetap diteruskan ke halaman.
+  const load = async (work: Promise<unknown>) => {
+    try {
+      await work;
+      set({ ...snapshot(), loadError: null });
+    } catch (error) {
+      set({ ...snapshot(), loadError: errorMessage(error) });
+      throw error;
+    }
+  };
 
-  setSearchQuery: (searchQuery) => {
-    set({ searchQuery });
-  },
+  return {
+    searchQuery: '',
+    ...snapshot(),
+    loadError: null,
 
-  toggleConcertSales: (concertId) => {
-    monitoringService.toggleConcertSales(concertId);
-    set({
-      concerts: monitoringService.getConcerts(),
-      adminMetrics: monitoringService.getAdminMetrics(),
-      organizerMetrics: monitoringService.getOrganizerMetrics(get().activeConcertId)
-    });
-  },
+    setSearchQuery: (searchQuery) => set({ searchQuery }),
 
-  verifyPayment: (paymentId, isApproved) => {
-    monitoringService.verifyPayment(paymentId, isApproved);
-    set({
-      payments: monitoringService.getPayments(),
-      orders: monitoringService.getOrders(),
-      adminMetrics: monitoringService.getAdminMetrics()
-    });
-  },
-
-  addConcert: (concertData) => {
-    monitoringService.addConcert(concertData);
-    set({
-      concerts: monitoringService.getConcerts(),
-      adminMetrics: monitoringService.getAdminMetrics()
-    });
-  },
-
-  addArtist: (artistData) => {
-    const created = monitoringService.addArtist(artistData);
-    set({
-      artists: monitoringService.getArtists()
-    });
-    return created;
-  },
-
-  addCategory: (concertId, categoryData) => {
-    monitoringService.addCategory(concertId, categoryData);
-    set({
-      concerts: monitoringService.getConcerts(),
-      organizerMetrics: monitoringService.getOrganizerMetrics(get().activeConcertId)
-    });
-  },
-
-  refreshMetrics: () => {
-    set({
-      concerts: monitoringService.getConcerts(),
-      artists: monitoringService.getArtists(),
-      orders: monitoringService.getOrders(),
-      payments: monitoringService.getPayments(),
-      users: monitoringService.getUsers(),
-      approvals: monitoringService.getApprovals(),
-      adminMetrics: monitoringService.getAdminMetrics(),
-      organizerMetrics: monitoringService.getOrganizerMetrics(get().activeConcertId)
-    });
-  },
-
-  fetchAdminData: async () => {
-    await Promise.all([
-      monitoringService.fetchAdminDashboardFromApi(),
+    // allSettled: bagian yang berhasil tetap tampil walau bagian lain gagal.
+    fetchAdminData: () => load(Promise.allSettled([
       monitoringService.fetchUsersFromApi(),
       monitoringService.fetchEventsFromApi(),
       monitoringService.fetchTransactionLogsFromApi(),
-    ]);
-    set({
-      adminMetrics: monitoringService.getAdminMetrics(),
-      users: monitoringService.getUsers(),
-      orders: monitoringService.getOrders(),
-      payments: monitoringService.getPayments(),
-      concerts: monitoringService.getConcerts(),
-      approvals: monitoringService.getApprovals(),
-    });
-  },
+    ]).then((results) => {
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
+    })),
 
-  fetchUserData: async (filters) => {
-    await monitoringService.fetchUsersFromApi(filters);
-    set({
-      users: monitoringService.getUsers(),
-    });
-  },
+    fetchUserData: (filters) => load(monitoringService.fetchUsersFromApi(filters)),
 
-  fetchOrganizerData: async () => {
-    await monitoringService.fetchOrganizerEventsApi();
-    const activeId = get().activeConcertId;
-    set({
-      concerts: monitoringService.getConcerts(),
-      organizerMetrics: monitoringService.getOrganizerMetrics(activeId),
-    });
-  },
-
-  approveEvent: async (eventId) => {
-    await monitoringService.approveEventApi(eventId);
-    set({
-      approvals: monitoringService.getApprovals(),
-      adminMetrics: monitoringService.getAdminMetrics(),
-    });
-  },
-
-  updateUserStatus: async (userId, isActive) => {
-    await monitoringService.updateUserStatusApi(userId, isActive);
-    set({
-      users: monitoringService.getUsers(),
-    });
-  }
-}));
+    updateUserStatus: async (userId, isActive) => {
+      await monitoringService.updateUserStatusApi(userId, isActive);
+      set(snapshot());
+    },
+  };
+});
 
 export default useMonitoringStore;

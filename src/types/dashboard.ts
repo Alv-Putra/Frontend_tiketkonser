@@ -263,6 +263,32 @@ export interface EventDocument {
   url: string;
 }
 
+export type AdminEventStatus = 'draft' | 'pending_review' | 'published' | 'rejected' | 'ongoing' | 'completed' | 'cancelled';
+
+/** Event di antrean review admin (GET /admin/events). */
+export interface AdminEvent {
+  id: string;
+  public_id: string;
+  title: string;
+  status: AdminEventStatus;
+  start_at: string;
+  updated_at: string | null;
+  created_at: string;
+  rejected_reason: string | null;
+  category: { name: string } | null;
+  venue: { name: string; city: { name: string } | null } | null;
+  organizer: { id: string; company_name: string; status: string };
+  _count: { documents: number; ticketTypes: number };
+}
+
+export interface AdminEventList {
+  data: AdminEvent[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface EventCategoryOption {
   id: string;
   name: string;

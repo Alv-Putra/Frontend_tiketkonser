@@ -4,20 +4,14 @@ import { useState, useEffect } from 'react';
 import { Plus, Search, Mic, Music, Edit2, RotateCw } from 'lucide-react';
 import StatCard from '@/components/workspace/StatCard';
 import useMonitoringStore from '@/stores/monitoringStore';
-import { closeOnBackdrop } from '@/lib/backdrop';
 
 export default function AdminArtistsPage() {
   const artists = useMonitoringStore((state) => state.artists);
-  const addArtist = useMonitoringStore((state) => state.addArtist);
   const fetchAdminData = useMonitoringStore((state) => state.fetchAdminData);
 
   const [search, setSearch] = useState('');
   const [genreFilter, setGenreFilter] = useState('Semua');
   const [selectedArtist, setSelectedArtist] = useState(artists[0] || null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [artistName, setArtistName] = useState('');
-  const [artistGenre, setArtistGenre] = useState('Pop');
-  const [artistCountry, setArtistCountry] = useState('Indonesia');
   const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
@@ -47,19 +41,6 @@ export default function AdminArtistsPage() {
   const indonesianCount = artists.filter((a) => a.country.toLowerCase() === 'indonesia').length;
   const genresSet = new Set(artists.map((a) => a.genre));
 
-  const handleCreateArtist = (e) => {
-    e.preventDefault();
-    if (!artistName.trim()) return;
-    const created = addArtist({
-      name: artistName,
-      genre: artistGenre,
-      country: artistCountry
-    });
-    setSelectedArtist(created);
-    setArtistName('');
-    setIsModalOpen(false);
-  };
-
   return (
     <>
       {/* Header */}
@@ -71,13 +52,15 @@ export default function AdminArtistsPage() {
           </p>
         </div>
 
+        {/* Backend belum punya endpoint artis. */}
         <button
-          onClick={() => setIsModalOpen(true)}
           type="button"
-          className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-blaze hover:bg-tangerine text-ink text-xs font-semibold shadow-lg shadow-blaze/20 transition-all self-start md:self-auto"
+          disabled
+          className="flex cursor-not-allowed items-center gap-2 self-start rounded-md border border-ink/10 px-3.5 py-2 text-xs font-semibold text-ink/45 md:self-auto"
         >
           <Plus className="w-3.5 h-3.5" />
           <span>Tambah artis</span>
+          <span className="font-mono text-[11px]">Segera</span>
         </button>
       </div>
 
@@ -243,69 +226,6 @@ export default function AdminArtistsPage() {
         </div>
       </div>
 
-      {/* Add Artist Modal */}
-      {isModalOpen && (
-        <div {...closeOnBackdrop(() => setIsModalOpen(false))} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-2xl bg-white border border-ink/10 p-6">
-            <h2 className="font-display text-base font-bold text-ink mb-1">Tambah artis</h2>
-            <p className="text-xs text-ink/60 mb-4">
-              Daftarkan penampil baru ke direktori musik.
-            </p>
-            <form onSubmit={handleCreateArtist} className="space-y-3">
-              <div>
-                <label className="block text-xs font-medium text-ink/60 mb-1">Nama Artis / Band</label>
-                <input
-                  type="text"
-                  required
-                  value={artistName}
-                  onChange={(e) => setArtistName(e.target.value)}
-                  placeholder="Contoh: Feast"
-                  className="w-full px-3 py-2 rounded-lg bg-paper border border-ink/10 text-xs text-ink focus:outline-none focus:border-blaze"
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-ink/60 mb-1">Genre</label>
-                <select
-                  value={artistGenre}
-                  onChange={(e) => setArtistGenre(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg bg-paper border border-ink/10 text-xs text-ink focus:outline-none focus:border-blaze"
-                >
-                  <option value="Pop">Pop</option>
-                  <option value="Rock">Rock</option>
-                  <option value="Indie">Indie</option>
-                  <option value="Hip Hop">Hip Hop</option>
-                  <option value="Jazz">Jazz</option>
-                </select>
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-ink/60 mb-1">Negara Asal</label>
-                <input
-                  type="text"
-                  value={artistCountry}
-                  onChange={(e) => setArtistCountry(e.target.value)}
-                  placeholder="Contoh: Indonesia"
-                  className="w-full px-3 py-2 rounded-lg bg-paper border border-ink/10 text-xs text-ink focus:outline-none focus:border-blaze"
-                />
-              </div>
-              <div className="flex items-center justify-end gap-2 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-ink/60 hover:text-ink"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-1.5 rounded-full bg-blaze hover:bg-tangerine text-xs font-semibold text-ink"
-                >
-                  Simpan Artis
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </>
   );
 }
