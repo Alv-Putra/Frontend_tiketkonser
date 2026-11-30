@@ -38,11 +38,11 @@ export default function DashboardTrend({ labels, series, interval }: {
   }
 
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-ink p-4 text-paper sm:p-6" aria-label="Grafik tren penjualan">
+    <section className="min-w-0 rounded-lg bg-ink p-5 text-white sm:p-6" aria-label="Grafik tren penjualan">
       <div className="mb-5">
-        <h2 className="font-display text-lg font-bold">Tren penjualan</h2>
-        <p className="mt-1 flex items-center gap-2 text-xs text-paper/70">
-          <span aria-hidden="true" className="size-2 rounded-full bg-tangerine" />
+        <h2 className="font-display text-lg font-semibold">Tren penjualan</h2>
+        <p className="mt-1 flex items-center gap-2 text-xs text-white/60">
+          <span aria-hidden="true" className="h-0.5 w-3 bg-blaze" />
           {series.name}
         </p>
       </div>
@@ -50,30 +50,30 @@ export default function DashboardTrend({ labels, series, interval }: {
       {peak > 0 ? (
         <>
           <div className="mb-3 flex min-h-9 flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-            <span className="font-display text-2xl font-extrabold tracking-tight tabular-nums">{value(values[selected])}</span>
-            <span className="text-xs font-medium text-paper/75">{label(selected)}</span>
+            <span className="font-display text-3xl font-semibold tabular-nums">{value(values[selected])}</span>
+            <span className="font-mono text-xs text-white/60">{label(selected)}</span>
           </div>
           <div className="grid h-40 min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 sm:h-44 sm:gap-3">
-            <div className="flex flex-col justify-between py-0.5 text-right text-[11px] tabular-nums text-paper/70" aria-hidden="true">
+            <div className="flex flex-col justify-between text-right font-mono text-[11px] tabular-nums text-white/45" aria-hidden="true">
               {[4, 3, 2, 1, 0].map((tick) => <span key={tick}>{compact.format(tick * step)}</span>)}
             </div>
             <div className="relative min-w-0 touch-pan-y" onPointerMove={selectPoint} onPointerDown={selectPoint} aria-hidden="true">
               <svg className="absolute inset-0 size-full overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id={gradient} x1="0" x2="0" y1="0%" y2="100%">
-                    <stop offset="0%" stopColor="var(--color-blaze)" stopOpacity=".35" />
+                    <stop offset="0%" stopColor="var(--color-blaze)" stopOpacity=".2" />
                     <stop offset="100%" stopColor="var(--color-blaze)" stopOpacity="0" />
                   </linearGradient>
                 </defs>
-                {[4, 27, 50, 73, 96].map((row) => <line key={row} x1="0" x2="100" y1={row} y2={row} className="stroke-paper/20" strokeDasharray="4 5" vectorEffect="non-scaling-stroke" />)}
+                {[4, 27, 50, 73, 96].map((row) => <line key={row} x1="0" x2="100" y1={row} y2={row} className="stroke-white/10" vectorEffect="non-scaling-stroke" />)}
                 <polygon points={area} fill={`url(#${gradient})`} />
-                <polyline points={line} fill="none" strokeWidth="2.5" strokeLinejoin="round" className="stroke-tangerine" vectorEffect="non-scaling-stroke" />
+                <polyline points={line} fill="none" strokeWidth="2" strokeLinejoin="round" className="stroke-blaze" vectorEffect="non-scaling-stroke" />
               </svg>
-              <span className="pointer-events-none absolute inset-y-[4%] border-l border-dashed border-paper/55" style={{ left: `${x(selected)}%` }} />
-              <span className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-tangerine ring-2 ring-tangerine/50" style={{ left: `${x(selected)}%`, top: `${y(values[selected])}%` }} />
+              <span className="pointer-events-none absolute inset-y-[4%] border-l border-white/25" style={{ left: `${x(selected)}%` }} />
+              <span className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-blaze" style={{ left: `${x(selected)}%`, top: `${y(values[selected])}%` }} />
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap justify-between gap-2 text-[11px] tabular-nums text-paper/70" aria-hidden="true">
+          <div className="mt-2 flex flex-wrap justify-between gap-2 font-mono text-[11px] tabular-nums text-white/45" aria-hidden="true">
             {milestones.map((index) => <span key={index}>{label(index)}</span>)}
           </div>
           {last > 0 && (
@@ -85,15 +85,15 @@ export default function DashboardTrend({ labels, series, interval }: {
               aria-label="Periode pada grafik"
               aria-valuetext={`${label(selected)}, ${value(values[selected])}`}
               onChange={(event) => setFocused(Number(event.target.value))}
-              className="mt-2 block h-8 w-full cursor-pointer accent-tangerine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tangerine"
+              className="mt-2 block h-8 w-full cursor-pointer accent-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze"
             />
           )}
         </>
       ) : (
-        <div className="grid min-h-56 place-items-center rounded-xl border border-dashed border-paper/25 px-4 py-8 text-center">
+        <div className="grid min-h-56 place-items-center rounded-md border border-white/10 px-4 py-8 text-center">
           <div className="space-y-3">
-            <ChartNoAxesCombined className="mx-auto size-7 text-tangerine" aria-hidden="true" />
-            <p className="text-sm text-paper/75">Belum ada penjualan pada periode ini.</p>
+            <ChartNoAxesCombined strokeWidth={1.5} className="mx-auto size-6 text-white/45" aria-hidden="true" />
+            <p className="text-sm text-white/60">Belum ada penjualan pada periode ini</p>
           </div>
         </div>
       )}

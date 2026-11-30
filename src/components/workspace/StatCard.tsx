@@ -10,16 +10,14 @@ export interface StatCardProps {
   trendText?: ReactNode;
 }
 
-export default function StatCard({ label, value, subtext, trend, trendText }: StatCardProps) {
-  const tone = trend === 'up' ? 'bg-status-success/25' : trend === 'down' ? 'bg-status-danger/25' : 'bg-status-warning/25';
-
+export default function StatCard({ label, value, subtext, trendText }: StatCardProps) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-ink/10 bg-white p-5 transition-colors hover:border-ink/20">
-      <span className="text-xs font-semibold text-ink/60">{label}</span>
-      <div className="font-display text-2xl font-extrabold leading-tight tracking-tight text-ink">{value}</div>
+    <div className="flex flex-col gap-3 rounded-lg border border-ink/10 bg-white p-5">
+      <span className="text-sm text-ink/60">{label}</span>
+      <div className="font-display text-2xl font-semibold leading-tight tabular-nums text-ink">{value}</div>
       {(trendText || subtext) && (
-        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-ink/45">
-          {trendText && <span className={`rounded-full px-1.5 py-0.5 font-semibold text-ink ${tone}`}>{trendText}</span>}
+        <div className="flex flex-wrap items-center gap-1.5 font-mono text-xs tabular-nums text-ink/45">
+          {trendText && <span className="text-ink">{trendText}</span>}
           {subtext}
         </div>
       )}

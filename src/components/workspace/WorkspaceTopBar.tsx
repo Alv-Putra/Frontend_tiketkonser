@@ -21,7 +21,7 @@ export default function WorkspaceTopBar() {
   const isOrganizer = pathname.startsWith('/organizer');
   const roleLabel = isOrganizer ? 'Organizer' : 'Admin';
   const name = user?.name || user?.full_name || roleLabel;
-  const profileAction = 'flex min-h-11 w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-paper focus-visible:outline-2 focus-visible:outline-blaze';
+  const profileAction = 'flex min-h-11 w-full items-center justify-between rounded-sm px-3 py-2 text-left text-sm text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-blaze';
 
   const handleLogout = async () => {
     setProfileOpen(false);
@@ -34,15 +34,15 @@ export default function WorkspaceTopBar() {
       <span className="min-w-0 truncate text-sm font-semibold md:hidden">{roleLabel}</span>
       {/* Pencarian memakai data monitoring admin; organizer belum punya endpoint cari. */}
       {isOrganizer ? <span className="hidden md:block" /> : <div className="relative hidden w-72 md:block lg:w-96">
-        <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink/60" />
+        <Search aria-hidden="true" strokeWidth={1.5} className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink/45" />
         <input
           type="search"
           name="workspace-search"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari di workspace…"
+          placeholder="Cari"
           aria-label="Cari di workspace"
-          className="min-h-11 w-full rounded-xl border border-ink/10 bg-white py-2.5 pl-9 pr-4 text-sm text-ink placeholder:text-ink/65 focus-visible:outline-2 focus-visible:outline-blaze"
+          className="min-h-11 w-full rounded-md border border-ink/10 bg-white py-2.5 pl-9 pr-4 text-sm text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-blaze"
         />
       </div>}
 
@@ -58,15 +58,15 @@ export default function WorkspaceTopBar() {
             }
           }}
         >
-          <button ref={profileButton} type="button" aria-expanded={profileOpen} aria-controls="workspace-profile" aria-label="Menu profil" onClick={() => setProfileOpen(!profileOpen)} className="flex min-h-11 items-center gap-2 rounded-xl border border-ink/10 bg-white px-2 text-left hover:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
-            <span aria-hidden="true" className="grid size-7 place-items-center rounded-lg bg-paper text-xs font-bold uppercase">{name[0]}</span>
+          <button ref={profileButton} type="button" aria-expanded={profileOpen} aria-controls="workspace-profile" aria-label="Menu profil" onClick={() => setProfileOpen(!profileOpen)} className="flex min-h-11 items-center gap-2 rounded-md border border-ink/10 bg-white px-2 text-left transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
+            <span aria-hidden="true" className="grid size-7 place-items-center rounded-xs bg-paper text-xs font-semibold uppercase">{name[0]}</span>
             <span className="hidden max-w-36 sm:block">
-              <span className="block truncate text-xs font-semibold">{name}</span>
-              <span className="block text-xs text-ink/70">{roleLabel}</span>
+              <span className="block truncate text-xs font-medium">{name}</span>
+              <span className="block text-xs text-ink/60">{roleLabel}</span>
             </span>
             <ChevronDown aria-hidden="true" className="size-4 text-ink/60" />
           </button>
-          <div id="workspace-profile" hidden={!profileOpen} className="absolute right-0 mt-2 w-44 rounded-xl border border-ink/10 bg-white p-2 shadow-md">
+          <div id="workspace-profile" hidden={!profileOpen} className="absolute right-0 mt-2 w-44 rounded-md border border-ink/10 bg-white p-1 shadow-sm">
             <Link href="/" className={profileAction}>Lihat beranda <ArrowRight aria-hidden="true" className="size-4" /></Link>
             <button type="button" onClick={handleLogout} className={profileAction}>Keluar akun <LogOut aria-hidden="true" className="size-4" /></button>
           </div>
