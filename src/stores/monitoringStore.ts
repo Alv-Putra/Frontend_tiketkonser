@@ -3,7 +3,6 @@ import monitoringService from '@/services/monitoringService';
 import type { ApiRecord, Artist, Concert, MonitoringOrder, MonitoringUser, Payment } from '@/types';
 
 export interface MonitoringState {
-  searchQuery: string;
   concerts: Concert[];
   artists: Artist[];
   orders: MonitoringOrder[];
@@ -11,7 +10,6 @@ export interface MonitoringState {
   users: MonitoringUser[];
   /** Pesan gagal muat terakhir; null bila pemuatan terakhir berhasil. */
   loadError: string | null;
-  setSearchQuery: (query: string) => void;
   fetchAdminData: () => Promise<void>;
   fetchUserData: (filters?: ApiRecord) => Promise<void>;
   updateUserStatus: (userId: string | number, isActive: boolean) => Promise<void>;
@@ -40,11 +38,8 @@ export const useMonitoringStore = create<MonitoringState>()((set) => {
   };
 
   return {
-    searchQuery: '',
     ...snapshot(),
     loadError: null,
-
-    setSearchQuery: (searchQuery) => set({ searchQuery }),
 
     // allSettled: bagian yang berhasil tetap tampil walau bagian lain gagal.
     fetchAdminData: () => load(Promise.allSettled([

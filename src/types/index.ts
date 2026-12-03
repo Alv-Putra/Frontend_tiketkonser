@@ -20,7 +20,6 @@ export interface ActionResult<T = unknown> {
   error?: string;
   message?: string;
   user?: User;
-  order?: Order;
   data?: T;
   [key: string]: any;
 }
@@ -44,30 +43,6 @@ export interface FestivalFilters {
   city?: string;
   sort?: 'newest' | 'cheapest' | 'expensive' | 'popular' | 'nearest' | string;
   priceRange?: { min: number; max: number } | null;
-}
-
-export interface CartItem {
-  ticketTypeId: string | number;
-  name: string;
-  price: number;
-  quantity: number;
-}
-
-export interface Voucher {
-  code: string;
-  [key: string]: any;
-}
-
-export interface Order {
-  id: string | number;
-  status?: string;
-  total?: number;
-  [key: string]: any;
-}
-
-export interface Ticket {
-  id: string | number;
-  [key: string]: any;
 }
 
 export interface Concert {

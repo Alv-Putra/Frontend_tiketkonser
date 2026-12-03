@@ -22,9 +22,9 @@ describe('WorkspaceTopBar', () => {
     });
   });
 
-  it('renders search input and profile button', () => {
+  it('renders profile button without a search box', () => {
     render(<WorkspaceTopBar />);
-    expect(screen.getByRole('searchbox', { name: 'Cari di workspace' })).toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /menu profil/i })).toBeInTheDocument();
   });
 

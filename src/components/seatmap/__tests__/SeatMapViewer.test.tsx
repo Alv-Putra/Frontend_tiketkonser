@@ -26,7 +26,7 @@ const map: SeatMap = {
 
 test('menampilkan legenda, status langsung, dan menerapkan delta realtime', () => {
   render(<SeatMapViewer map={map} live />);
-  expect(useSeatStatusStream).toHaveBeenLastCalledWith('9', expect.any(Function));
+  expect(useSeatStatusStream).toHaveBeenLastCalledWith('9', expect.any(Function), undefined);
   expect(screen.getByText('Status langsung')).toBeInTheDocument();
   expect(screen.getByRole('img')).toHaveAccessibleName(expect.stringContaining('3 kursi, 2 tersedia'));
 
@@ -38,7 +38,7 @@ test('menampilkan legenda, status langsung, dan menerapkan delta realtime', () =
 
 test('zoom memangkas kursi di luar layar dan bisa dikembalikan', async () => {
   render(<SeatMapViewer map={map} />);
-  expect(useSeatStatusStream).toHaveBeenLastCalledWith(null, expect.any(Function));
+  expect(useSeatStatusStream).toHaveBeenLastCalledWith(null, expect.any(Function), undefined);
   expect(screen.getByText(/Menampilkan 3 dari 3 kursi/)).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Perkecil denah' })).toBeDisabled();
 

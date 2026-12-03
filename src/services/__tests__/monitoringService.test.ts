@@ -34,7 +34,7 @@ describe('MonitoringService', () => {
       ]);
       await monitoringService.fetchUsersFromApi({ search: 'budi', role: 'Organizer' });
 
-      expect(api).toHaveBeenCalledWith('/api/v1/admin/users?search=budi&role=organizer');
+      expect(api).toHaveBeenCalledWith('/api/v1/admin/users?limit=100&search=budi&role=organizer');
       expect(monitoringService.users).toEqual([
         expect.objectContaining({ id: '7', public_id: 'pub-7', name: 'Budi', role: 'Organizer', status: 'Aktif' }),
         expect.objectContaining({ id: '8', public_id: '8', name: 'budi', role: 'Customer', status: 'Nonaktif' }),
@@ -44,7 +44,7 @@ describe('MonitoringService', () => {
     it('tanpa filter memanggil endpoint polos dan menerima bentuk { data }', async () => {
       api.mockResolvedValue({ data: [rawUser()] });
       await monitoringService.fetchUsersFromApi({ role: 'Semua' });
-      expect(api).toHaveBeenCalledWith('/api/v1/admin/users');
+      expect(api).toHaveBeenCalledWith('/api/v1/admin/users?limit=100');
       expect(monitoringService.users).toHaveLength(1);
     });
 
@@ -104,7 +104,7 @@ describe('MonitoringService', () => {
       await monitoringService.fetchEventsFromApi();
       const [a, b, c] = monitoringService.concerts;
 
-      expect(api).toHaveBeenCalledWith('/api/v1/events');
+      expect(api).toHaveBeenCalledWith('/api/v1/events?limit=100');
       expect(a).toMatchObject({
         id: '1', public_id: 'ev-1', artist: 'Band A', location: 'GBK, Jakarta', genre: 'Rock', sold: 10, quota: 110,
         priceFrom: 'Rp200.000', organizer: 'Promotor', image: 'a.jpg', description: 'Seru',
@@ -142,7 +142,7 @@ describe('MonitoringService', () => {
       });
       await monitoringService.fetchTransactionLogsFromApi({ status: 'paid' });
 
-      expect(api).toHaveBeenCalledWith('/api/v1/admin/transaction-logs?status=paid');
+      expect(api).toHaveBeenCalledWith('/api/v1/admin/transaction-logs?limit=100&status=paid');
       expect(monitoringService.orders).toEqual([
         expect.objectContaining({ id: 'ORD-1', customer: 'Ani', concert: '-', total: 'Rp150.000', status: 'Lunas', method: 'qris' }),
         expect.objectContaining({ id: 'ORD-2', customer: 'b@mail.com', status: 'Tertunda', method: 'Online' }),
@@ -157,7 +157,7 @@ describe('MonitoringService', () => {
     it('memakai nama event bila backend menyertakannya', async () => {
       api.mockResolvedValue([{ order_number: 'ORD-4', total: 1, status: 'paid', created_at: '2026-11-01T00:00:00Z', event: { title: 'Konser A' } }]);
       await monitoringService.fetchTransactionLogsFromApi();
-      expect(api).toHaveBeenCalledWith('/api/v1/admin/transaction-logs');
+      expect(api).toHaveBeenCalledWith('/api/v1/admin/transaction-logs?limit=100');
       expect(monitoringService.orders[0].concert).toBe('Konser A');
     });
 

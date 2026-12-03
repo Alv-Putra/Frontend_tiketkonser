@@ -5,8 +5,6 @@ export const StorageKeys = {
   AUTH_TOKEN: `${PREFIX}auth.token`,
   USERS: `${PREFIX}users`,
   FESTIVALS: `${PREFIX}festivals`,
-  ORDERS: `${PREFIX}orders`,
-  TICKETS: `${PREFIX}tickets`,
   THEME_LANDING: `${PREFIX}theme.landing`,
   THEME_WORKSPACE: `${PREFIX}theme.workspace`,
 };

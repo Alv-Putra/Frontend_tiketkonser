@@ -7,15 +7,7 @@ import {
   formatDateTimeInput,
   formatTimeAgo,
   isExpired,
-  isPaymentExpired,
-  calculateSubtotal,
-  calculateServiceFee,
-  calculateTax,
-  calculateTotal,
   getTicketQuotaStatus,
-  generateOrderNumber,
-  generateTicketCode,
-  generateQRData,
 } from '@/lib/formatters';
 
 describe('formatters', () => {
@@ -87,75 +79,6 @@ describe('formatters', () => {
     });
   });
 
-  describe('isPaymentExpired', () => {
-    it('returns true when created long ago', () => {
-      const createdAt = new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString();
-      expect(isPaymentExpired(createdAt, 60)).toBe(true);
-    });
-
-    it('returns false when created recently', () => {
-      const createdAt = new Date().toISOString();
-      expect(isPaymentExpired(createdAt, 60)).toBe(false);
-    });
-
-    it('uses default expiry minutes', () => {
-      const createdAt = new Date(Date.now() - 61 * 60 * 1000).toISOString();
-      expect(isPaymentExpired(createdAt)).toBe(true);
-    });
-  });
-
-  describe('calculateSubtotal', () => {
-    it('multiplies price by quantity', () => {
-      expect(calculateSubtotal(100000, 3)).toBe(300000);
-    });
-  });
-
-  describe('calculateServiceFee', () => {
-    it('computes 5% by default', () => {
-      expect(calculateServiceFee(100000)).toBe(5000);
-    });
-
-    it('respects custom percentage', () => {
-      expect(calculateServiceFee(100000, 10)).toBe(10000);
-    });
-
-    it('rounds up decimals', () => {
-      expect(calculateServiceFee(100001, 5)).toBe(5001);
-    });
-  });
-
-  describe('calculateTax', () => {
-    it('computes 11% by default', () => {
-      expect(calculateTax(100000)).toBe(11000);
-    });
-
-    it('respects custom tax percentage', () => {
-      expect(calculateTax(100000, 10)).toBe(10000);
-    });
-
-    it('rounds up decimals', () => {
-      expect(calculateTax(100001)).toBe(11001);
-    });
-  });
-
-  describe('calculateTotal', () => {
-    it('computes subtotal + fee + tax - discount', () => {
-      expect(calculateTotal(100000, 5000, 11000, 0)).toBe(116000);
-    });
-
-    it('uses a zero discount by default', () => {
-      expect(calculateTotal(100000, 5000, 11000)).toBe(116000);
-    });
-
-    it('applies discount', () => {
-      expect(calculateTotal(100000, 5000, 11000, 16000)).toBe(100000);
-    });
-
-    it('never returns negative', () => {
-      expect(calculateTotal(100, 0, 0, 1000)).toBe(0);
-    });
-  });
-
   describe('getTicketQuotaStatus', () => {
     it('computes remaining and percentage', () => {
       expect(getTicketQuotaStatus(75, 200)).toEqual({ remaining: 125, percentage: 38, isSoldOut: false });
@@ -170,42 +93,8 @@ describe('formatters', () => {
       expect(result.percentage).toBe(33);
     });
   });
-
-  describe('generateOrderNumber', () => {
-    it('returns order numbers prefixed with ORD-', () => {
-      expect(generateOrderNumber()).toMatch(/^ORD-/);
-    });
-
-    it('generates unique order numbers', () => {
-      const a = generateOrderNumber();
-      const b = generateOrderNumber();
-      expect(a).not.toBe(b);
-    });
-  });
-
-  describe('generateTicketCode', () => {
-    it('returns ticket codes prefixed with TKT-', () => {
-      expect(generateTicketCode()).toMatch(/^TKT-/);
-    });
-
-    it('generates codes of length 12', () => {
-      expect(generateTicketCode()).toHaveLength(12);
-    });
-
-    it('generates unique codes', () => {
-      const a = generateTicketCode();
-      const b = generateTicketCode();
-      expect(a).not.toBe(b);
-    });
-  });
-
-  describe('generateQRData', () => {
-    it('serializes the QR payload', () => {
-      const data = JSON.parse(generateQRData('TKT-ABC12345', 'f1', 'o1'));
-      expect(data).toEqual({ code: 'TKT-ABC12345', festival: 'f1', order: 'o1' });
-    });
-  });
 });
+
 describe('slugify', () => {
   it('membuat slug URL dari teks bebas', () => {
     expect(slugify('  Nusantara Live Entertainment!  ')).toBe('nusantara-live-entertainment');

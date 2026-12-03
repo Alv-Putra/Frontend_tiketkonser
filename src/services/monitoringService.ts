@@ -20,10 +20,11 @@ class MonitoringService {
   users: MonitoringUser[] = [];
 
   async fetchUsersFromApi(filters: Record<string, any> = {}) {
-    const query = new URLSearchParams();
+    // limit 100 = batas maksimum backend; tanpa ini backend hanya mengirim 10 baris.
+    const query = new URLSearchParams({ limit: '100' });
     if (filters.search) query.set('search', filters.search);
     if (filters.role && filters.role !== 'Semua') query.set('role', filters.role.toLowerCase());
-    const res = await apiFetch(`/api/v1/admin/users${query.toString() ? `?${query}` : ''}`);
+    const res = await apiFetch(`/api/v1/admin/users?${query}`);
     this.users = listFrom(res).map((u) => {
       const roleName = u.role?.name || 'buyer';
       return {
@@ -45,7 +46,7 @@ class MonitoringService {
   }
 
   async fetchEventsFromApi() {
-    const res = await apiFetch('/api/v1/events');
+    const res = await apiFetch('/api/v1/events?limit=100');
     this.concerts = listFrom(res).map((e: any) => {
       const tickets = e.ticketTypes || [];
       const sold = tickets.reduce((acc: number, t: any) => acc + Number(t.sold || 0), 0);
@@ -80,9 +81,9 @@ class MonitoringService {
   }
 
   async fetchTransactionLogsFromApi(filters: Record<string, any> = {}) {
-    const query = new URLSearchParams();
+    const query = new URLSearchParams({ limit: '100' });
     if (filters.status) query.set('status', filters.status);
-    const res = await apiFetch(`/api/v1/admin/transaction-logs${query.toString() ? `?${query}` : ''}`);
+    const res = await apiFetch(`/api/v1/admin/transaction-logs?${query}`);
     const logs = listFrom(res);
     this.orders = logs.map((o) => ({
       id: String(o.order_number),

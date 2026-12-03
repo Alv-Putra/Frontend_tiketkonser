@@ -9,14 +9,14 @@ const load = (eventId: string) => fetchPublicSeatMap(eventId).catch(() => null);
 
 /** Denah kursi untuk pembeli: SVG dengan status kursi realtime. */
 export default function PublicSeatMap({ eventId }: { eventId: string }) {
-  const { data } = useDashboardData(() => load(eventId));
+  const { data, refresh } = useDashboardData(() => load(eventId));
   if (!data) return null;
 
   return (
     <section aria-labelledby="denah-kursi" className="rounded-2xl bg-paper p-4 text-ink sm:p-6">
       <h2 id="denah-kursi" className="font-display text-lg font-bold">Denah kursi</h2>
       <p className="mb-4 mt-1 text-xs text-ink/65">Lihat posisi kursi dan ketersediaannya. Pemesanan dilakukan lewat aplikasi mobile.</p>
-      <SeatMapViewer map={data} live />
+      <SeatMapViewer map={data} live onReconnect={refresh} />
     </section>
   );
 }

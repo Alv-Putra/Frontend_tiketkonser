@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { brandFonts } from '@/app/fonts';
 import { useThemeStore } from '@/stores/themeStore';
 import WorkspaceSidebar from './WorkspaceSidebar';
@@ -10,7 +10,8 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
   const workspaceTheme = useThemeStore((state) => state.workspaceTheme);
   const initThemes = useThemeStore((state) => state.initThemes);
 
-  useEffect(() => {
+  // Layout hanya dirender di klien (setelah ProtectedRoute); baca tema sebelum paint agar tidak berkedip.
+  useLayoutEffect(() => {
     initThemes();
   }, [initThemes]);
 

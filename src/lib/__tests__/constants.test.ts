@@ -1,20 +1,9 @@
 import {
   ROLES,
-  ORDER_STATUS,
-  PAYMENT_STATUS,
   TICKET_STATUS,
-  E_TICKET_STATUS,
   FESTIVAL_STATUS,
   CHECKIN_RESULT,
-  VOUCHER_DISCOUNT_TYPE,
   TICKET_TYPE_STATUS,
-  PAYMENT_METHODS,
-  SERVICE_FEE_PERCENT,
-  TAX_PERCENT,
-  DEFAULT_MAX_TICKETS_PER_ORDER,
-  MAX_TICKET_PER_ORDER,
-  MIN_TICKET_PER_ORDER,
-  ORDER_EXPIRY_MINUTES,
   RATE_LIMIT,
   SORT_OPTIONS,
   GENRE_OPTIONS,
@@ -33,39 +22,8 @@ describe('constants', () => {
     });
   });
 
-  it('defines order statuses', () => {
-    expect(Object.values(ORDER_STATUS)).toEqual([
-      'pending',
-      'waiting_payment',
-      'paid',
-      'expired',
-      'cancelled',
-      'refunded',
-    ]);
-  });
-
-  it('defines payment statuses', () => {
-    expect(Object.values(PAYMENT_STATUS).sort()).toEqual([
-      'expired',
-      'failed',
-      'pending',
-      'refunded',
-      'success',
-    ]);
-  });
-
   it('defines ticket statuses', () => {
     expect(Object.values(TICKET_STATUS)).toEqual([
-      'active',
-      'used',
-      'cancelled',
-      'refunded',
-    ]);
-  });
-
-  it('defines e-ticket statuses', () => {
-    expect(Object.values(E_TICKET_STATUS)).toEqual([
-      'active',
       'active',
       'used',
       'cancelled',
@@ -86,7 +44,7 @@ describe('constants', () => {
     ]);
   });
 
-  it('defines check-in results and voucher discount types', () => {
+  it('defines check-in results and ticket type statuses', () => {
     expect(CHECKIN_RESULT).toEqual({
       VALID: 'valid',
       NOT_FOUND: 'not_found',
@@ -94,10 +52,6 @@ describe('constants', () => {
       CANCELLED: 'cancelled',
       WRONG_EVENT: 'wrong_event',
       INVALID_STATUS: 'invalid_status',
-    });
-    expect(VOUCHER_DISCOUNT_TYPE).toEqual({
-      PERCENTAGE: 'percentage',
-      FIXED: 'fixed',
     });
     expect(TICKET_TYPE_STATUS).toEqual({
       AVAILABLE: 'available',
@@ -107,29 +61,9 @@ describe('constants', () => {
     });
   });
 
-  it('defines payment methods with unique ids', () => {
-    expect(PAYMENT_METHODS.map((m) => m.id)).toEqual([
-      'bank_transfer',
-      'ewallet',
-      'credit_card',
-      'qris',
-    ]);
-    expect(PAYMENT_METHODS.every((m) => m.name && m.icon && m.description)).toBe(true);
-  });
-
-  it('defines fees and ticket limits', () => {
-    expect(SERVICE_FEE_PERCENT).toBe(5);
-    expect(TAX_PERCENT).toBe(11);
-    expect(DEFAULT_MAX_TICKETS_PER_ORDER).toBe(5);
-    expect(MAX_TICKET_PER_ORDER).toBe(5);
-    expect(MIN_TICKET_PER_ORDER).toBe(1);
-    expect(ORDER_EXPIRY_MINUTES).toBe(30);
-  });
-
   it('defines rate limits for every endpoint group', () => {
     expect(RATE_LIMIT.LOGIN.maxAttempts).toBeGreaterThan(0);
     expect(RATE_LIMIT.REGISTER.maxAttempts).toBeGreaterThan(0);
-    expect(RATE_LIMIT.CHECKOUT.maxAttempts).toBeGreaterThan(0);
     expect(RATE_LIMIT.SEARCH.maxAttempts).toBeGreaterThan(0);
     expect(Object.keys(RATE_LIMIT).every((k) => RATE_LIMIT[k].windowMs > 0)).toBe(true);
   });

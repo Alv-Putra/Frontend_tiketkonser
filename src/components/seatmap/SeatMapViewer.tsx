@@ -32,7 +32,7 @@ function clampView(view: Rect, map: SeatMap): Rect {
 }
 
 /** Denah SVG untuk pembeli dan pratinjau organizer: pan, zoom, culling viewport, dan status realtime. */
-export default function SeatMapViewer({ map, live = false, title = 'Denah kursi' }: { map: SeatMap; live?: boolean; title?: string }) {
+export default function SeatMapViewer({ map, live = false, title = 'Denah kursi', onReconnect }: { map: SeatMap; live?: boolean; title?: string; onReconnect?: () => void }) {
   const svg = useRef<SVGSVGElement>(null);
   const drag = useRef<{ x: number; y: number; view: Rect } | null>(null);
   const [seats, setSeats] = useState(map.seats);
@@ -53,7 +53,7 @@ export default function SeatMapViewer({ map, live = false, title = 'Denah kursi'
   }, [map, full]);
 
   const onDelta = useCallback((delta: SeatStatusDelta) => setSeats((current) => applyStatusDelta(current, delta)), []);
-  const connected = useSeatStatusStream(live ? String(map.id) : null, onDelta);
+  const connected = useSeatStatusStream(live ? String(map.id) : null, onDelta, onReconnect);
 
   const zoom = MIN_ZOOM * (map.width / view.width);
   const shownSeats = useMemo(() => visible(seats, view), [seats, view]);

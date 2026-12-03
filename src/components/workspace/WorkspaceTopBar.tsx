@@ -3,8 +3,7 @@
 import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { ArrowRight, ChevronDown, LogOut, Moon, Search, Sun } from 'lucide-react';
-import useMonitoringStore from '@/stores/monitoringStore';
+import { ArrowRight, ChevronDown, LogOut, Moon, Sun } from 'lucide-react';
 import useAuthStore from '@/stores/authStore';
 import { useThemeStore } from '@/stores/themeStore';
 import WorkspaceNotifications from './WorkspaceNotifications';
@@ -12,8 +11,6 @@ import WorkspaceNotifications from './WorkspaceNotifications';
 export default function WorkspaceTopBar() {
   const router = useRouter();
   const pathname = usePathname();
-  const searchQuery = useMonitoringStore((state) => state.searchQuery);
-  const setSearchQuery = useMonitoringStore((state) => state.setSearchQuery);
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const workspaceTheme = useThemeStore((state) => state.workspaceTheme);
@@ -40,20 +37,7 @@ export default function WorkspaceTopBar() {
         : 'border-ink/10 bg-white/90 backdrop-blur-sm text-ink'
     }`}>
       <span className="min-w-0 truncate text-sm font-semibold md:hidden">{roleLabel}</span>
-      {/* Pencarian memakai data monitoring admin; organizer belum punya endpoint cari. */}
-      {isOrganizer ? <span className="hidden md:block" /> : <div className="relative hidden w-72 md:block lg:w-96">
-        <Search aria-hidden="true" strokeWidth={1.5} className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink/45" />
-        <input
-          type="search"
-          name="workspace-search"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Cari"
-          aria-label="Cari di workspace"
-          className="min-h-11 w-full rounded-md border border-ink/10 bg-white py-2.5 pl-9 pr-4 text-sm text-ink placeholder:text-ink/45 focus-visible:outline-2 focus-visible:outline-blaze"
-        />
-      </div>}
-
+      <span className="hidden md:block" />
       <div className="flex shrink-0 items-center gap-2 sm:gap-3">
         <button
           type="button"

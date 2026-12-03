@@ -22,18 +22,13 @@ describe('useMonitoringStore', () => {
     for (const fn of ['fetchUsersFromApi', 'fetchEventsFromApi', 'fetchTransactionLogsFromApi', 'updateUserStatusApi'] as const) {
       service[fn].mockResolvedValue(undefined);
     }
-    useMonitoringStore.setState({ users: [], orders: [], loadError: null, searchQuery: '' });
+    useMonitoringStore.setState({ users: [], orders: [], loadError: null });
   });
 
   it('mengekspor hook default dan bernama yang sama, mulai tanpa data', () => {
     expect(defaultUseMonitoringStore).toBe(useMonitoringStore);
     const state = useMonitoringStore.getState();
     expect(state.users).toEqual([]);
-  });
-
-  it('menyimpan kata kunci pencarian', () => {
-    act(() => useMonitoringStore.getState().setSearchQuery('budi'));
-    expect(useMonitoringStore.getState().searchQuery).toBe('budi');
   });
 
   it('fetchAdminData memuat semua bagian lalu menyalin data service', async () => {
