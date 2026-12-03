@@ -5,6 +5,7 @@ import { Search, Download, Check, X, ShieldAlert, ArrowRight, RotateCw } from 'l
 import StatCard from '@/components/workspace/StatCard';
 import StatusBadge from '@/components/workspace/StatusBadge';
 import useMonitoringStore from '@/stores/monitoringStore';
+import { formatCurrency } from '@/lib/formatters';
 
 export default function AdminPaymentsPage() {
   const payments = useMonitoringStore((state) => state.payments);
@@ -35,6 +36,7 @@ export default function AdminPaymentsPage() {
   const verifiedCount = payments.filter((p) => p.status === 'Terverifikasi').length;
   const pendingCount = payments.filter((p) => p.status === 'Perlu verifikasi').length;
   const failedCount = payments.filter((p) => p.status === 'Gagal').length;
+  const amountOf = (status?: string) => formatCurrency(payments.filter((p) => !status || p.status === status).reduce((sum, p) => sum + (p.numericAmount || 0), 0));
 
   const filteredPayments = payments.filter((p) => {
     const matchSearch =
@@ -91,10 +93,10 @@ export default function AdminPaymentsPage() {
 
       {/* 4 Stat Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard label="Total transaksi" value={payments.length.toString()} subtext="Rp4.800.000" />
-        <StatCard label="Terverifikasi" value={verifiedCount.toString()} subtext="Rp2.200.000" />
-        <StatCard label="Perlu verifikasi" value={pendingCount.toString()} subtext="Rp2.100.000" />
-        <StatCard label="Gagal" value={failedCount.toString()} subtext="Rp500.000" />
+        <StatCard label="Total transaksi" value={payments.length.toString()} subtext={amountOf()} />
+        <StatCard label="Terverifikasi" value={verifiedCount.toString()} subtext={amountOf('Terverifikasi')} />
+        <StatCard label="Perlu verifikasi" value={pendingCount.toString()} subtext={amountOf('Perlu verifikasi')} />
+        <StatCard label="Gagal" value={failedCount.toString()} subtext={amountOf('Gagal')} />
       </div>
 
       {/* Main Grid: Payments Table & Verification Action */}

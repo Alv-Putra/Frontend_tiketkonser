@@ -49,7 +49,7 @@ test('menampilkan antrean, berkas, lalu menyetujui event', async () => {
   expect(await screen.findByText('Tidak ada pengajuan yang menunggu')).toBeInTheDocument();
 });
 
-test('mengunci persetujuan bila organizer belum terverifikasi atau berkas kurang', async () => {
+test('mengunci persetujuan hanya bila organizer belum terverifikasi', async () => {
   jest.mocked(fetchAdminEvents).mockResolvedValue(list([
     event({ organizer: { id: '2', company_name: 'Senja Live', status: 'pending' } }),
     event({ id: '6', title: 'Rock Malam', updated_at: null, created_at: '2026-01-01T00:00:00Z', _count: { documents: 3, ticketTypes: 0 } }),
@@ -61,7 +61,8 @@ test('mengunci persetujuan bila organizer belum terverifikasi atau berkas kurang
   expect(screen.getByRole('button', { name: 'Setujui' })).toBeDisabled();
 
   await userEvent.click(screen.getByRole('button', { name: /Rock Malam/ }));
-  expect(await screen.findByText('Berkas verifikasi belum lengkap, jadi event belum bisa disetujui')).toBeInTheDocument();
+  // Berkas opsional: event dengan 3 berkas tetap bisa disetujui.
+  expect(await screen.findByRole('button', { name: 'Setujui' })).toBeEnabled();
   expect(screen.getAllByText('Lewat batas review').length).toBeGreaterThan(0);
   expect(await screen.findAllByText('Belum ada')).toHaveLength(2);
 });

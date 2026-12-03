@@ -78,8 +78,7 @@ function EventReview({ event, onDone }: { event: AdminEvent; onDone: (message: s
   const [rejecting, setRejecting] = useState(false);
   const pending = event.status === 'pending_review';
   const organizerVerified = event.organizer.status === 'verified';
-  const documentsComplete = event._count.documents >= documentTypes.length;
-  const blocker = !organizerVerified ? 'Organizer belum terverifikasi' : !documentsComplete ? 'Berkas verifikasi belum lengkap' : null;
+  const blocker = organizerVerified ? null : 'Organizer belum terverifikasi';
   const uploaded = new Map((documents.data ?? []).map((document) => [document.type, document]));
 
   const runApprove = async () => {
@@ -124,7 +123,7 @@ function EventReview({ event, onDone }: { event: AdminEvent; onDone: (message: s
 
       <section aria-labelledby={`berkas-${event.id}`}>
         <h3 id={`berkas-${event.id}`} className="flex items-baseline justify-between text-sm font-medium">
-          Berkas verifikasi
+          Berkas verifikasi (opsional)
           <span className="font-mono text-xs tabular-nums text-ink/60">{event._count.documents}/{documentTypes.length}</span>
         </h3>
         {documents.status === 'error' && <p role="alert" className="mt-2 text-sm text-ink/60">Berkas gagal dimuat</p>}

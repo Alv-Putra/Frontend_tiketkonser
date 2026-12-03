@@ -54,7 +54,8 @@ export default function AdminConcertsPage() {
   const totalSold = concerts.reduce((acc, c) => acc + c.sold, 0);
   const totalQuota = concerts.reduce((acc, c) => acc + c.quota, 0);
   const openedCount = concerts.filter((c) => c.salesOpen).length;
-  const soldOutCount = concerts.filter((c) => !c.salesOpen || (c.quota > 0 && c.sold >= c.quota)).length;
+  const soldOut = concerts.filter((c) => !c.salesOpen || (c.quota > 0 && c.sold >= c.quota));
+  const soldOutCount = soldOut.length;
   const capacityPct = totalQuota > 0 ? ((totalSold / totalQuota) * 100).toFixed(1) : '0';
 
   const handleExport = () => {
@@ -96,7 +97,7 @@ export default function AdminConcertsPage() {
         <StatCard label="Konser dipantau" value={concerts.length.toString()} subtext="Dalam daftar pilihan" />
         <StatCard label="Penjualan dibuka" value={openedCount.toString()} subtext="Dapat menerima pesanan" />
         <StatCard label="Tiket terjual" value={totalSold.toLocaleString('id-ID')} subtext={`Dari ${totalQuota.toLocaleString('id-ID')} kuota`} />
-        <StatCard label="Habis terjual" value={soldOutCount.toString()} subtext="Coldplay Tour" />
+        <StatCard label="Habis terjual" value={soldOutCount.toString()} subtext={soldOut[0]?.name ?? 'Belum ada'} />
       </div>
 
       {/* Main Grid: Concerts Table & Side Summaries */}
@@ -219,17 +220,19 @@ export default function AdminConcertsPage() {
             <h2 className="font-mono text-[11px] font-bold uppercase tracking-[0.2em] text-blaze mb-2">
               Penjualan yang perlu diperhatikan
             </h2>
-            <div className="p-4 rounded-xl bg-ink/5 border border-transparent mb-3">
-              <span className="inline-block rounded-full px-2.5 py-1 text-[10px] font-bold bg-status-danger/25 text-ink mb-1.5">
-                HABIS TERJUAL
-              </span>
-              <div className="text-xs font-bold text-ink mb-1">
-                Coldplay: Music of the Spheres
+            {soldOut.length ? soldOut.slice(0, 3).map((c) => (
+              <div key={c.id} className="p-4 rounded-xl bg-ink/5 border border-transparent mb-3">
+                <span className="inline-block rounded-full px-2.5 py-1 text-[10px] font-bold bg-status-danger/25 text-ink mb-1.5">
+                  HABIS TERJUAL
+                </span>
+                <div className="text-xs font-bold text-ink mb-1">{c.name}</div>
+                <p className="text-xs text-ink/60">
+                  {c.sold.toLocaleString('id-ID')} dari {c.quota.toLocaleString('id-ID')} tiket terjual
+                </p>
               </div>
-              <p className="text-xs text-ink/60">
-                5.000 tiket terjual. Penjualan sudah ditutup.
-              </p>
-            </div>
+            )) : (
+              <p className="mb-3 text-xs text-ink/60">Belum ada konser yang habis terjual</p>
+            )}
             <Link
               href="/admin/settings"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-blaze hover:text-brand-violet-light"

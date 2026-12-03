@@ -2,7 +2,6 @@
 
 import { useState, useEffect, use } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   ArrowLeft,
   Calendar,
@@ -27,379 +26,85 @@ import {
 } from 'lucide-react';
 import StatusBadge from '@/components/workspace/StatusBadge';
 import TixoLogo from '@/components/landing/TixoLogo';
-import { mockFestivals } from '@/services/mockData';
 import festivalService from '@/services/festivalService';
 import PublicSeatMap from '@/components/seatmap/PublicSeatMap';
 
-const ALL_CONCERTS = [
-  {
-    id: 'c1',
-    slug: 'java-jazz-festival-2026',
-    title: 'Java Jazz Festival 2026',
-    artist: 'Guns N Roses',
-    lineup: ['Guns N Roses', 'Musisi Jazz Nasional', 'Musisi Jazz Internasional'],
-    genre: 'Jazz & Rock',
-    date: '15–17 Mei 2026',
-    venue: 'JIExpo Kemayoran',
-    city: 'Jakarta',
-    priceStart: 'Rp350.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/e/m/k/4f5826ee-8f2d-4d6c-b64f-3c642549e385.png',
-    description: 'Java Jazz Festival 2026 kembali hadir lebih spektakuler dengan Guns N Roses sebagai headliner! Festival musik terbesar di Asia Tenggara ini akan memanjakan penonton dengan penampilan legendaris dan ratusan musisi papan atas.',
+const time = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
+const day = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Jakarta' });
+const GENERIC_BENEFITS = ['Akses area festival resmi', 'Konfirmasi instan & e-ticket QR Code', 'Pajak dan biaya masuk termasuk'];
+
+/** Bentuk tampilan dari data festivalService; tanpa campuran data contoh. */
+function toConcertView(live) {
+  const ticketTypes = (live.ticketTypes || []).map((t, idx) => {
+    const sold = Number(t.sold || 0);
+    const quota = Number(t.quota || 0);
+    const soldOut = t.status === 'sold_out' || (quota > 0 && sold >= quota);
+    return {
+      ...t,
+      id: String(t.id || `ticket-${idx}`),
+      name: t.name || 'General Admission',
+      price: Number(t.price || 0),
+      formattedPrice: `Rp${Number(t.price || 0).toLocaleString('id-ID')}`,
+      quota: soldOut ? 'Habis' : quota > 0 ? `Tersisa ${quota - sold} tiket` : 'Tersedia',
+      benefits: Array.isArray(t.benefits) && t.benefits.length > 0 ? t.benefits : GENERIC_BENEFITS,
+    };
+  });
+  const start = live.date ? new Date(live.date) : null;
+  const end = live.endDate ? new Date(live.endDate) : null;
+  return {
+    ...live,
+    date: start && !Number.isNaN(start.getTime()) ? day.format(start) : live.date || 'Segera diumumkan',
+    lineup: Array.isArray(live.lineup) && live.lineup.length > 0 ? live.lineup : [live.artist || live.title],
+    // Backend belum punya rundown; tampilkan jam mulai dan selesai yang asli saja.
     schedule: [
-      { time: '14.00 WIB', title: 'Open Gate & Food Carnival' },
-      { time: '16.30 WIB', title: 'Jazz Lounge International Showcase' },
-      { time: '19.30 WIB', title: 'National All-Star Big Band' },
-      { time: '21.00 WIB', title: 'Main Stage: Guns N Roses Live Performance' }
+      ...(start && !Number.isNaN(start.getTime()) ? [{ time: `${time.format(start)} WIB`, title: 'Acara dimulai' }] : []),
+      ...(end && !Number.isNaN(end.getTime()) ? [{ time: `${time.format(end)} WIB`, title: 'Acara selesai' }] : []),
     ],
-    ticketTypes: [
-      { id: 't1', name: 'Festival Standing (3 Days)', price: 350000, formattedPrice: 'Rp350.000', quota: 'Tersedia', benefits: ['Akses area festival 3 hari', 'Akses seluruh panggung outdoor', 'Area bazaar makanan & merchandise'] },
-      { id: 't2', name: 'Tribune Seated', price: 650000, formattedPrice: 'Rp650.000', quota: 'Tersedia', benefits: ['Tempat duduk bernomor', 'Pemandangan panggung utama jelas', 'Jalur masuk khusus tribune'] },
-      { id: 't3', name: 'VIP Priority Lounge', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Tinggal 50 tiket', benefits: ['Akses VIP lounge eksklusif', 'Gratis welcome drink & snack', 'Area tepat di depan panggung utama', 'Toilet khusus VIP'] }
-    ]
-  },
-  {
-    id: 'c2',
-    slug: 'coldplay-music-of-the-spheres',
-    title: 'Coldplay: Music of the Spheres',
-    artist: 'Coldplay',
-    lineup: ['Coldplay', 'Special Guest Star'],
-    genre: 'Rock / Pop',
-    date: '20 Juni 2026',
-    venue: 'Gelora Bung Karno',
-    city: 'Jakarta',
-    priceStart: 'Rp850.000',
-    status: 'HABIS TERJUAL',
-    available: false,
-    image: 'https://dynamicmedia.livenationinternational.com/b/z/w/1f16b59d-09c9-432d-ad90-39fcc1a6f25a.jpg',
-    description: 'Coldplay kembali ke Indonesia lewat tur dunia Music of the Spheres! Pertunjukan penuh visual spektakuler, gelang xylobands bercahaya, lagu-lagu ikonik, dan pengalaman konser yang tak terlupakan di Gelora Bung Karno.',
-    schedule: [
-      { time: '15.00 WIB', title: 'Open Gate Stadium GBK' },
-      { time: '18.30 WIB', title: 'Opening Act Guest Star' },
-      { time: '20.00 WIB', title: 'Coldplay: Music of the Spheres Show' }
-    ],
-    ticketTypes: [
-      { id: 't4', name: 'CAT 2 Standing', price: 850000, formattedPrice: 'Rp850.000', quota: 'Habis', benefits: ['Akses standing lapangan', 'Gelang Xyloband interaktif'] },
-      { id: 't5', name: 'CAT 1 Tribune', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Habis', benefits: ['Tempat duduk bernomor', 'View langsung tengah panggung'] },
-      { id: 't6', name: 'Ultimate VIP Experience', price: 2500000, formattedPrice: 'Rp2.500.000', quota: 'Habis', benefits: ['Early entry', 'Official merchandise kit', 'Akses lounge VIP'] }
-    ]
-  },
-  {
-    id: 'c3',
-    slug: 'festival-musik-indonesia-2026',
-    title: 'Festival Musik Indonesia 2026',
-    artist: 'Backstreet Boys',
-    lineup: ['Backstreet Boys', 'Penampil Lokal Populer', 'DJ International Set'],
-    genre: 'Pop',
-    date: '3–5 Juli 2026',
-    venue: 'Lapangan Rampal',
-    city: 'Malang',
-    priceStart: 'Rp200.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/t/r/j/4ff345c9-05b8-455b-9970-900cc6a6320e.jpg?format=webp&width=1080&quality=75',
-    description: 'Festival Musik Indonesia 2026 menghadirkan Backstreet Boys sebagai bintang utama! Tiga hari penuh musik, panggung megah, dan penampil yang tak boleh dilewatkan di Lapangan Rampal.',
-    schedule: [
-      { time: '13.00 WIB', title: 'Pintu Gerbang Dibuka' },
-      { time: '15.30 WIB', title: 'Penampil Band Indie Nusantara' },
-      { time: '19.00 WIB', title: 'Backstreet Boys 90s Reunion Tour' },
-      { time: '21.30 WIB', title: 'After Party DJ Performance' }
-    ],
-    ticketTypes: [
-      { id: 't7', name: 'Early Bird Festival', price: 200000, formattedPrice: 'Rp200.000', quota: 'Tersedia', benefits: ['Akses 1 hari festival', 'Area umum & food bazaar'] },
-      { id: 't8', name: '3-Day Pass Reguler', price: 350000, formattedPrice: 'Rp350.000', quota: 'Tersedia', benefits: ['Akses 3 hari berturut-turut', 'Bebas keluar masuk (wristband)'] },
-      { id: 't9', name: 'VIP Front Row', price: 750000, formattedPrice: 'Rp750.000', quota: 'Tersedia', benefits: ['Area berdiri paling depan', 'Fast track entrance', 'Lanyard eksklusif'] }
-    ]
-  },
-  {
-    id: 'c4',
-    slug: 'michael-learns-to-rock-reunion-tour',
-    title: 'Michael Learns To Rock Reunion Tour',
-    artist: 'Michael Learns To Rock',
-    lineup: ['Michael Learns To Rock', 'Opening Guest Singer'],
-    genre: 'Pop',
-    date: '12 Agustus 2026',
-    venue: 'Stadion Utama GBK',
-    city: 'Jakarta',
-    priceStart: 'Rp500.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/d/q/q/97fa78ed-62e1-4f35-ab15-ccd9ee3d2545.jpg?format=webp&width=1080&quality=75',
-    description: "Legenda musik pop Michael Learns To Rock kembali tampil dalam Reunion Tour! Saksikan lagu-lagu hits era 90-an seperti That's Why You Go Away dan Paint My Love secara live.",
-    schedule: [
-      { time: '17.00 WIB', title: 'Pintu Masuk Dibuka' },
-      { time: '19.00 WIB', title: 'Penampilan Pembuka' },
-      { time: '20.00 WIB', title: 'MLTR Live in Concert' }
-    ],
-    ticketTypes: [
-      { id: 't10', name: 'CAT 2 Tribune', price: 500000, formattedPrice: 'Rp500.000', quota: 'Tersedia', benefits: ['Tempat duduk bernomor', 'Buku program konser'] },
-      { id: 't11', name: 'CAT 1 VIP Seating', price: 900000, formattedPrice: 'Rp900.000', quota: 'Tersedia', benefits: ['Tempat duduk baris tengah', 'Poster bertanda tangan'] },
-      { id: 't12', name: 'VVIP Royal Box', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Tersedia', benefits: ['Kursi royal paling nyaman', 'Meet & Greet session', 'Official merchandise'] }
-    ]
-  },
-  {
-    id: 'c5',
-    slug: 'hindia-the-tour-2026',
-    title: 'Hindia: The Tour 2026',
-    artist: 'Hindia',
-    lineup: ['Hindia', 'Blue Valley Radio Live'],
-    genre: 'Indie',
-    date: '28 Agustus 2026',
-    venue: 'Balai Sarbini',
-    city: 'Jakarta',
-    priceStart: 'Rp400.000',
-    status: 'TINGGAL 400',
-    available: true,
-    image: 'https://hindia.id/archive/hd2.jpg',
-    description: 'Hindia membawa tur tunggalnya The Tour 2026! Malam penuh musik, lirik mendalam, dan energi khas Hindia yang menghipnotis penonton di Balai Sarbini.',
-    schedule: [
-      { time: '18.00 WIB', title: 'Open Gate & Merchandise Booth' },
-      { time: '19.30 WIB', title: 'Hindia: The Tour 2026 Live Set' }
-    ],
-    ticketTypes: [
-      { id: 't13', name: 'Festival Standing', price: 400000, formattedPrice: 'Rp400.000', quota: 'Tinggal 300 tiket', benefits: ['Area standing lantai utama', 'Akses merchandise khusus'] },
-      { id: 't14', name: 'VIP Balcony Seated', price: 750000, formattedPrice: 'Rp750.000', quota: 'Tinggal 100 tiket', benefits: ['Tempat duduk balkon tengah', 'Poster fisik eksklusif tour'] }
-    ]
-  },
-  {
-    id: 'c6',
-    slug: 'god-bless-rockin-the-nation',
-    title: "God Bless: Rockin' the Nation",
-    artist: 'God Bless',
-    lineup: ['God Bless', 'Ahmad Albar', 'Ian Antono', 'Special Rockers'],
-    genre: 'Rock',
-    date: '5 September 2026',
-    venue: 'Lapangan Gasibu',
-    city: 'Bandung',
-    priceStart: 'Rp150.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://upload.wikimedia.org/wikipedia/commons/c/cb/God_Bless_2020_stamp_of_Indonesia.jpg',
-    description: "God Bless, legenda rock Indonesia, kembali menggelegar lewat konser Rockin' the Nation! Persembahan spesial untuk para penggemar setia rock n roll Tanah Air.",
-    schedule: [
-      { time: '16.00 WIB', title: 'Open Gate Lapangan Gasibu' },
-      { time: '18.30 WIB', title: 'Tribute Rock Indonesia' },
-      { time: '20.00 WIB', title: 'God Bless 50 Tahun Berkarya' }
-    ],
-    ticketTypes: [
-      { id: 't15', name: 'Festival Area Gasibu', price: 150000, formattedPrice: 'Rp150.000', quota: 'Tersedia', benefits: ['Akses seluruh area lapangan', 'Akses stan kuliner'] },
-      { id: 't16', name: 'VIP Tribune Panggung', price: 350000, formattedPrice: 'Rp350.000', quota: 'Tersedia', benefits: ['Tempat duduk tribun bertingkat', 'Kaos merchandise konser'] }
-    ]
-  },
-  {
-    id: 'hero-gnr',
-    slug: 'guns-n-roses-java-jazz',
-    title: 'Guns N Roses: Java Jazz Festival 2026',
-    artist: 'Guns N Roses',
-    lineup: ['Guns N Roses', 'Various International Artists'],
-    genre: 'Jazz & Rock',
-    date: '15–17 Mei 2026',
-    venue: 'JIExpo Kemayoran',
-    city: 'Jakarta',
-    priceStart: 'Rp350.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/e/m/k/4f5826ee-8f2d-4d6c-b64f-3c642549e385.png',
-    description: 'Java Jazz Festival 2026 kembali hadir lebih spektakuler dengan Guns N Roses sebagai headliner! Festival musik terbesar di Asia Tenggara ini akan memanjakan penonton dengan penampilan legendaris.',
-    schedule: [
-      { time: '14.00 WIB', title: 'Gates Open' },
-      { time: '20.30 WIB', title: 'Guns N Roses On Stage' }
-    ],
-    ticketTypes: [
-      { id: 'th1', name: 'Reguler Festival', price: 350000, formattedPrice: 'Rp350.000', quota: 'Tersedia', benefits: ['Akses area festival', 'Akses seluruh stage outdoor'] },
-      { id: 'th2', name: 'VIP Gold Lounge', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Tersedia', benefits: ['Lounge khusus', 'Area depan panggung'] }
-    ]
-  },
-  {
-    id: 'hero-westlife',
-    slug: 'westlife-with-love-tour',
-    title: 'Westlife: With Love Tour',
-    artist: 'Westlife',
-    lineup: ['Westlife', 'Shane Filan', 'Mark Feehily', 'Kian Egan', 'Nicky Byrne'],
-    genre: 'Pop',
-    date: '22 September 2026',
-    venue: 'Stadion Utama GBK',
-    city: 'Jakarta',
-    priceStart: 'Rp650.000',
-    status: 'TERSEDIA',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/x/t/a/f868fd4b-afa3-4943-ac01-0f1900d6c2f3.jpg',
-    description: 'Westlife kembali menyapa penggemar di Indonesia dengan lagu-lagu romantis sepanjang masa dalam kemegahan Stadion Utama GBK.',
-    schedule: [
-      { time: '16.00 WIB', title: 'Pintu Dibuka' },
-      { time: '19.30 WIB', title: 'Westlife With Love Tour Live' }
-    ],
-    ticketTypes: [
-      { id: 'th3', name: 'Tribune Silver', price: 650000, formattedPrice: 'Rp650.000', quota: 'Tersedia', benefits: ['Tempat duduk bernomor'] },
-      { id: 'th4', name: 'Diamond VIP', price: 1750000, formattedPrice: 'Rp1.750.000', quota: 'Tersedia', benefits: ['Baris terdepan', 'Merchandise resmi'] }
-    ]
-  },
-  {
-    id: 'hero-oasis',
-    slug: 'oasis-live-26-tour',
-    title: "Oasis Live '26 Tour",
-    artist: 'Oasis',
-    lineup: ['Oasis', 'Liam Gallagher', 'Noel Gallagher'],
-    genre: 'Rock',
-    date: '10 Oktober 2026',
-    venue: 'Istora Senayan',
-    city: 'Jakarta',
-    priceStart: 'Rp1.200.000',
-    status: 'TINGGAL 250',
-    available: true,
-    image: 'https://dynamicmedia.livenationinternational.com/l/w/v/19637ec1-9fb2-454b-a744-28c7d1bf3d91.jpg?format=webp&width=1080&quality=75',
-    description: 'Setelah 15 tahun penantian, Liam & Noel Gallagher kembali ke panggung dalam tur reuni dunia yang paling dinanti abad ini di Istora Senayan.',
-    schedule: [
-      { time: '17.00 WIB', title: 'Open Gate Istora' },
-      { time: '20.00 WIB', title: "Oasis Live '26 Reunion" }
-    ],
-    ticketTypes: [
-      { id: 'th5', name: 'Standing Festival', price: 1200000, formattedPrice: 'Rp1.200.000', quota: 'Tinggal 250 tiket', benefits: ['Area standing utama', 'Official lanyard tour'] },
-      { id: 'th6', name: 'VIP Seating', price: 2500000, formattedPrice: 'Rp2.500.000', quota: 'Tinggal 50 tiket', benefits: ['Kursi bernomor terbaik', 'Akses lounge VIP'] }
-    ]
-  },
-  {
-    id: 'hero-taylor',
-    slug: 'taylor-swift-the-eras-tour',
-    title: 'Taylor Swift: The Eras Tour',
-    artist: 'Taylor Swift',
-    lineup: ['Taylor Swift', 'Special Opening Guest'],
-    genre: 'Pop',
-    date: '5 November 2026',
-    venue: 'Stadion Madya',
-    city: 'Jakarta',
-    priceStart: 'Rp1.500.000',
-    status: 'HABIS TERJUAL',
-    available: false,
-    image: 'https://dynamicmedia.livenationinternational.com/Media/b/m/i/5ca47483-ed3a-4916-88e6-8e9bc688a42a.jpg?format=webp&width=1080&quality=75',
-    description: 'Perjalanan spektakuler melintasi seluruh era musik Taylor Swift dengan tata panggung raksasa, visual memukau, dan atmosfer tak terlupakan.',
-    schedule: [
-      { time: '15.00 WIB', title: 'Pintu Masuk Dibuka' },
-      { time: '19.00 WIB', title: 'The Eras Tour Performance (3+ Jam)' }
-    ],
-    ticketTypes: [
-      { id: 'th7', name: 'CAT 1 Festival', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Habis', benefits: ['Standing area', 'Gelang LED'] },
-      { id: 'th8', name: 'VIP Floor Experience', price: 3500000, formattedPrice: 'Rp3.500.000', quota: 'Habis', benefits: ['VIP Package box', 'Early gate entrance'] }
-    ]
-  },
-  {
-    id: 'hero-coldplay',
-    slug: 'coldplay-music-of-the-spheres-hero',
-    title: 'Coldplay: Music of the Spheres',
-    artist: 'Coldplay',
-    lineup: ['Coldplay', 'Special Guest Star'],
-    genre: 'Rock / Pop',
-    date: '20 Juni 2026',
-    venue: 'Gelora Bung Karno',
-    city: 'Jakarta',
-    priceStart: 'Rp850.000',
-    status: 'HABIS TERJUAL',
-    available: false,
-    image: 'https://dynamicmedia.livenationinternational.com/b/z/w/1f16b59d-09c9-432d-ad90-39fcc1a6f25a.jpg',
-    description: 'Coldplay kembali ke Indonesia lewat tur dunia Music of the Spheres! Pertunjukan penuh visual spektakuler, lagu-lagu ikonik, dan pengalaman konser yang tak terlupakan di Gelora Bung Karno.',
-    schedule: [
-      { time: '15.00 WIB', title: 'Open Gate' },
-      { time: '20.00 WIB', title: 'Coldplay On Stage' }
-    ],
-    ticketTypes: [
-      { id: 'th9', name: 'CAT 2', price: 850000, formattedPrice: 'Rp850.000', quota: 'Habis', benefits: ['Standing field'] },
-      { id: 'th10', name: 'CAT 1 VIP', price: 1500000, formattedPrice: 'Rp1.500.000', quota: 'Habis', benefits: ['Tribune seats'] }
-    ]
-  }
-];
+    priceStart: typeof live.priceStart === 'number' ? `Rp${live.priceStart.toLocaleString('id-ID')}` : live.priceStart,
+    available: live.ticketStatus !== 'sold_out',
+    ticketTypes,
+  };
+}
 
 export default function ConcertDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const router = useRouter();
   const { id } = use(params);
   const [liveConcert, setLiveConcert] = useState(null);
+  const [loadState, setLoadState] = useState<'loading' | 'ready' | 'missing'>('loading');
 
-  // Fetch real festival/concert from backend if available
   useEffect(() => {
     let mounted = true;
-    if (id) {
-      festivalService
-        .getFestivalById(id, { useApi: true })
-        .then((data) => {
-          if (mounted && data) {
-            setLiveConcert(data);
-          }
-        })
-        .catch(() => {});
-    }
+    festivalService
+      .getFestivalById(id, { useApi: true })
+      .then((data) => {
+        if (!mounted) return;
+        setLiveConcert(data);
+        setLoadState(data ? 'ready' : 'missing');
+      })
+      .catch(() => { if (mounted) setLoadState('missing'); });
     return () => {
       mounted = false;
     };
   }, [id]);
 
-  // Match by id or slug
-  const matchedConcert =
-    ALL_CONCERTS.find(
-      (c) => c.id === id || c.slug === id || c.id.toLowerCase() === id.toLowerCase()
-    ) ||
-    // Try matching mockFestivals
-    mockFestivals.find((f) => f.id === id || f.slug === id) ||
-    // Default fallback to first concert
-    ALL_CONCERTS[0];
-
-  // Normalized concert data with safe fallbacks for benefits, lineup, schedule, and ticketTypes
-  const concert = {
-    ...matchedConcert,
-    ...(liveConcert || {}),
-    title: liveConcert?.title || matchedConcert?.title || 'Festival Konser',
-    artist: liveConcert?.artist || matchedConcert?.artist || 'Various Artists',
-    genre: liveConcert?.genre || matchedConcert?.genre || 'Musik',
-    date: liveConcert?.date
-      ? (typeof liveConcert.date === 'string' && liveConcert.date.includes('T')
-          ? new Date(liveConcert.date).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
-          : liveConcert.date)
-      : (matchedConcert?.date || 'Segera Diumumkan'),
-    venue: liveConcert?.venue || matchedConcert?.venue || 'Venue',
-    city: liveConcert?.city || matchedConcert?.city || 'Indonesia',
-    image: liveConcert?.image || matchedConcert?.image || 'https://dynamicmedia.livenationinternational.com/e/m/k/4f5826ee-8f2d-4d6c-b64f-3c642549e385.png',
-    description: liveConcert?.description || matchedConcert?.description || '',
-    status: liveConcert?.status || matchedConcert?.status || 'TERSEDIA',
-    available: liveConcert?.ticketStatus !== 'sold_out' && ((matchedConcert as { available?: boolean })?.available !== false),
-    lineup: Array.isArray(liveConcert?.lineup)
-      ? liveConcert.lineup
-      : Array.isArray(matchedConcert?.lineup)
-      ? matchedConcert.lineup
-      : [liveConcert?.artist || matchedConcert?.artist || matchedConcert?.title || 'Bintang Tamu Spesial'],
-    schedule: Array.isArray(matchedConcert?.schedule) && matchedConcert.schedule.length > 0
-      ? matchedConcert.schedule.map((s) => ({
-          time: typeof s.time === 'string' && s.time.includes('T')
-            ? new Date(s.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB'
-            : (s.time || '18.00 WIB'),
-          title: s.title || 'Live Performance',
-        }))
-      : [
-          { time: '14.00 WIB', title: 'Open Gate & Pintu Masuk' },
-          { time: '18.00 WIB', title: 'Pertunjukan Pembuka' },
-          { time: '20.00 WIB', title: 'Panggung Utama' },
-        ],
-    ticketTypes: ((liveConcert?.ticketTypes || matchedConcert?.ticketTypes) || []).map((t, idx) => {
-      const sold = Number(t.sold || 0);
-      const quota = Number(t.quota || 0);
-      const isSoldOut = t.quota === 'Habis' || t.status === 'sold_out' || (quota > 0 && sold >= quota);
-      const remaining = quota > 0 ? Math.max(0, quota - sold) : null;
-      return {
-        ...t,
-        id: String(t.id || `ticket-${idx}`),
-        name: t.name || 'General Admission',
-        price: Number(t.price || 0),
-        formattedPrice: t.formattedPrice || `Rp${Number(t.price || 0).toLocaleString('id-ID')}`,
-        quota: isSoldOut
-          ? 'Habis'
-          : (typeof t.quota === 'string' ? t.quota : (remaining !== null ? `Tersisa ${remaining} tiket` : 'Tersedia')),
-        benefits: Array.isArray(t.benefits) && t.benefits.length > 0
-          ? t.benefits
-          : ['Akses area festival resmi', 'Konfirmasi instan & e-ticket QR Code', 'Pajak dan biaya masuk termasuk'],
-      };
-    }),
-  };
-
   const [activeTab, setActiveTab] = useState('tickets');
   const [mobileModalOpen, setMobileModalOpen] = useState(false);
+
+  if (loadState !== 'ready') {
+    return (
+      <main className="grid min-h-screen place-items-center bg-ink px-4 text-center text-white">
+        {loadState === 'loading' ? (
+          <p role="status" className="text-sm text-mute">Memuat detail konser…</p>
+        ) : (
+          <div>
+            <h1 className="font-display text-2xl font-bold">Konser tidak ditemukan</h1>
+            <p className="mt-2 text-sm text-mute">Mungkin sudah dihapus atau tautannya salah</p>
+            <Link href="/#event" className="mt-6 inline-flex rounded-md bg-blaze px-4 py-2 text-sm font-semibold text-ink">Lihat konser lain</Link>
+          </div>
+        )}
+      </main>
+    );
+  }
+  const concert = toConcertView(liveConcert);
 
   return (
     <div className="min-h-screen bg-[#09090B] text-[#FFFFFF] font-sans selection:bg-[#FF4D00] selection:text-[#09090B] pb-24">
@@ -416,14 +121,7 @@ export default function ConcertDetailPage({ params }: { params: Promise<{ id: st
 
           <TixoLogo />
 
-          <div className="flex items-center gap-2">
-            <Link
-              href="/admin"
-              className="hidden sm:inline-flex items-center px-3 py-1.5 rounded-lg bg-[#141417] border border-[#27272A] text-xs font-medium text-[#A1A1AA] hover:text-[#FFFFFF]"
-            >
-              Monitoring Admin
-            </Link>
-          </div>
+          <span aria-hidden="true" />
         </div>
       </header>
 
