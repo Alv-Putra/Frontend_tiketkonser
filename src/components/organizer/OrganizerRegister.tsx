@@ -27,7 +27,10 @@ function Field({ name, label, error, ...props }: InputHTMLAttributes<HTMLInputEl
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="mb-1.5 block text-xs font-bold text-white">{label}</label>
-      <input id={id} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} className={inputClass(error)} {...props} />
+      <div className="relative">
+        <input id={id} name={name} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}-error` : undefined} className={`peer ${inputClass(error)}`} {...props} />
+        <span aria-hidden="true" className={`pointer-events-none absolute inset-x-5 bottom-0 h-0.5 rounded-full bg-blaze ${s.focusLine}`} />
+      </div>
       {error && <p id={`${id}-error`} className="mt-1.5 text-xs font-semibold text-[#EF4444]">{error}</p>}
     </div>
   );
@@ -41,6 +44,9 @@ export default function OrganizerRegister() {
   const [serverError, setServerError] = useState('');
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState<string | null>(null);
+  const [shaking, setShaking] = useState(false);
+  // Kartu bergetar saat gagal, sama seperti login workspace.
+  const shake = () => { setShaking(false); requestAnimationFrame(() => setShaking(true)); };
   const profileSlug = slug ?? slugify(companyName);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -56,6 +62,7 @@ export default function OrganizerRegister() {
     setServerError('');
     if (!isValid) {
       e.currentTarget.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+      shake();
       return;
     }
 
@@ -70,6 +77,7 @@ export default function OrganizerRegister() {
     } catch (error) {
       setErrors(fieldErrorsFrom(error));
       setServerError(error instanceof Error ? error.message : 'Pendaftaran gagal. Coba lagi.');
+      shake();
     } finally {
       setLoading(false);
     }
@@ -79,7 +87,7 @@ export default function OrganizerRegister() {
     <div className="relative flex min-h-screen flex-col overflow-hidden bg-ink text-white">
       <WorkspaceLoginBackdrop title="Organizer" />
 
-      <header className={`relative mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-5 py-6 sm:px-8 ${s.rise}`}>
+      <header className={`relative mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-5 py-6 sm:px-8 ${s.rise}`}>
         <Link href="/" className="flex items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tangerine">
           <span className="grid h-9 w-9 -rotate-6 place-items-center rounded-lg bg-blaze text-ink"><Ticket aria-hidden="true" className="h-5 w-5" /></span>
           <span className="font-display text-2xl font-extrabold tracking-tight">Tix<span className="text-blaze">o</span></span>
@@ -87,11 +95,35 @@ export default function OrganizerRegister() {
         <Link href="/organizer/login" className="text-sm font-semibold text-mute underline-offset-4 hover:text-white hover:underline">Sudah punya akun? Masuk</Link>
       </header>
 
-      <main className="relative mx-auto w-full max-w-3xl flex-1 px-5 pb-16 sm:px-8">
-        <div className={`rounded-2xl border-2 border-line bg-onyx/95 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:p-10 ${s.rise}`} style={{ ['--d' as string]: '0.15s' }}>
+      <main className="relative mx-auto grid w-full max-w-7xl flex-1 items-start gap-14 px-5 pb-16 sm:px-8 lg:grid-cols-[1fr_minmax(0,46rem)] lg:gap-10">
+        <div className="hidden lg:sticky lg:top-10 lg:block" aria-hidden="true">
+          <p className={`font-mono text-xs font-bold uppercase tracking-[0.3em] text-tangerine ${s.rise}`} style={{ ['--d' as string]: '0.1s' }}>
+            Pendaftaran organizer
+          </p>
+          <h2 className="mt-4 font-display text-[clamp(3rem,5vw,4.8rem)] font-extrabold uppercase leading-[0.86] tracking-tight">
+            {['Buka', 'panggungmu', 'sendiri.'].map((w, i) => (
+              <span key={w} className="inline-block overflow-hidden pb-[0.08em] align-bottom">
+                <span className={`${s.word} ${w === 'panggungmu' ? 'text-blaze' : ''} ${w === 'sendiri.' ? 'text-outline' : ''}`} style={{ ['--d' as string]: `${0.15 + i * 0.08}s` }}>
+                  {w}
+                </span>
+                {' '}
+              </span>
+            ))}
+          </h2>
+          <ol className="mt-10 space-y-4">
+            {['Isi data akun dan perusahaan', 'Unggah empat berkas legalitas', 'Admin memverifikasi, lalu buat event pertamamu'].map((step, i) => (
+              <li key={step} className={`flex gap-4 ${s.rise}`} style={{ ['--d' as string]: `${0.5 + i * 0.1}s` }}>
+                <span className="font-mono text-sm font-bold tabular-nums text-tangerine">0{i + 1}</span>
+                <span className="text-mute">{step}</span>
+              </li>
+            ))}
+          </ol>
+        </div>
+
+        <div className={`rounded-2xl border-2 border-line bg-onyx/95 p-6 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.9)] sm:p-10 ${shaking ? s.shake : s.rise}`} style={{ ['--d' as string]: '0.15s' }}>
           {done ? (
             <div role="status" className="py-6 text-center">
-              <span className="mx-auto grid h-14 w-14 -rotate-6 place-items-center rounded-2xl bg-blaze text-ink"><MailCheck aria-hidden="true" className="h-7 w-7" /></span>
+              <span className={`mx-auto grid h-14 w-14 -rotate-6 place-items-center rounded-2xl bg-blaze text-ink ${s.stamp}`} style={{ ['--d' as string]: '0.1s' }}><MailCheck aria-hidden="true" className="h-7 w-7" /></span>
               <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight">Pendaftaran terkirim</h1>
               <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-mute">{done}</p>
               <Link href="/organizer/login" className="mt-6 inline-flex rounded-md bg-blaze px-6 py-3.5 font-display font-extrabold text-ink hover:bg-tangerine focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tangerine">
@@ -110,7 +142,7 @@ export default function OrganizerRegister() {
               )}
 
               <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-8">
-                <fieldset disabled={loading} className="space-y-4">
+                <fieldset disabled={loading} className={`space-y-4 ${s.rise}`} style={{ ['--d' as string]: '0.35s' }}>
                   <legend className="mb-3 font-display text-lg font-bold">Akun</legend>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <Field name="fullName" label="Nama lengkap *" autoComplete="name" error={errors.fullName} />
@@ -120,12 +152,12 @@ export default function OrganizerRegister() {
                   </div>
                 </fieldset>
 
-                <fieldset disabled={loading} className="space-y-4">
+                <fieldset disabled={loading} className={`space-y-4 ${s.rise}`} style={{ ['--d' as string]: '0.45s' }}>
                   <legend className="mb-3 font-display text-lg font-bold">Perusahaan</legend>
                   <Field name="companyName" label="Nama perusahaan *" autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} error={errors.companyName} />
                   <div className="min-w-0">
                     <label htmlFor="organizer-slug" className="mb-1.5 block text-xs font-bold text-white">Link profil</label>
-                    <div className={`flex items-center rounded-md border-2 bg-ink focus-within:border-blaze/60 ${errors.slug ? 'border-[#EF4444]' : 'border-line'}`}>
+                    <div className={`relative flex items-center rounded-md border-2 bg-ink focus-within:border-blaze/60 ${errors.slug ? 'border-[#EF4444]' : 'border-line'}`}>
                       <span className="shrink-0 pl-4 text-sm text-mute">tixo.id/</span>
                       <input
                         id="organizer-slug"
@@ -135,8 +167,9 @@ export default function OrganizerRegister() {
                         spellCheck={false}
                         aria-invalid={Boolean(errors.slug)}
                         aria-describedby="organizer-slug-hint"
-                        className="min-w-0 flex-1 bg-transparent py-3 pr-4 text-sm text-white placeholder-[#52525B] outline-none"
+                        className="peer min-w-0 flex-1 bg-transparent py-3 pr-4 text-sm text-white placeholder-[#52525B] outline-none"
                       />
+                      <span aria-hidden="true" className={`pointer-events-none absolute inset-x-5 bottom-0 h-0.5 rounded-full bg-blaze ${s.focusLine}`} />
                     </div>
                     <p id="organizer-slug-hint" className={`mt-1.5 text-xs ${errors.slug ? 'font-semibold text-[#EF4444]' : 'text-mute'}`}>{errors.slug ?? 'Dibuat otomatis dari nama perusahaan. Boleh diubah.'}</p>
                   </div>
@@ -146,7 +179,10 @@ export default function OrganizerRegister() {
                   </div>
                   <div>
                     <label htmlFor="organizer-description" className="mb-1.5 block text-xs font-bold text-white">Tentang perusahaan (opsional)</label>
-                    <textarea id="organizer-description" name="description" rows={3} className={inputClass(errors.description)} />
+                    <div className="relative">
+                      <textarea id="organizer-description" name="description" rows={3} className={`peer block ${inputClass(errors.description)}`} />
+                      <span aria-hidden="true" className={`pointer-events-none absolute inset-x-5 bottom-0 h-0.5 rounded-full bg-blaze ${s.focusLine}`} />
+                    </div>
                   </div>
                 </fieldset>
 
