@@ -1,5 +1,6 @@
 'use client';
 
+import { useThemeStore } from '@/stores/themeStore';
 import { useRef, useState, type PointerEvent } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, m, useMotionValue, useSpring } from 'framer-motion';
@@ -16,6 +17,9 @@ const ROWS = [
 
 /** Nama band; foto mengikuti kursor saat hover. */
 export default function LineupSection() {
+  // Warna diam diambil dari tema: Framer menulis warna inline, jadi CSS tema terang tidak bisa menimpanya.
+  const light = useThemeStore((state) => state.landingTheme) === 'light';
+  const idle = light ? { text: '#09090B', circle: '#FFFFFF' } : { text: '#FFFFFF', circle: '#141417' };
   const [active, setActive] = useState<number | null>(null);
   const x = useSpring(useMotionValue(0), { stiffness: 260, damping: 26, mass: 0.6 });
   const y = useSpring(useMotionValue(0), { stiffness: 260, damping: 26, mass: 0.6 });
@@ -61,7 +65,7 @@ export default function LineupSection() {
                   <span className="flex items-baseline gap-4 sm:gap-6">
                     <span className="font-mono text-sm font-bold text-mute">0{i + 1}</span>
                     <m.span
-                      animate={{ x: isActive ? 24 : 0, color: isActive ? '#FF4D00' : '#FFFFFF' }}
+                      animate={{ x: isActive ? 24 : 0, color: isActive ? '#FF4D00' : idle.text }}
                       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
                       className="font-display text-[clamp(2.2rem,8vw,6.5rem)] font-extrabold uppercase leading-none tracking-tighter"
                     >
@@ -71,8 +75,8 @@ export default function LineupSection() {
                   <span className="hidden items-center gap-4 sm:flex">
                     <span className="text-sm text-mute">{row.tag}</span>
                     <m.span
-                      animate={{ rotate: isActive ? 45 : 0, backgroundColor: isActive ? '#FF4D00' : '#141417' }}
-                      className="grid h-12 w-12 place-items-center rounded-full text-white"
+                      animate={{ rotate: isActive ? 45 : 0, backgroundColor: isActive ? '#FF4D00' : idle.circle, color: isActive ? '#09090B' : idle.text }}
+                      className="grid h-12 w-12 place-items-center rounded-full"
                     >
                       <ArrowUpRight className="h-5 w-5" />
                     </m.span>

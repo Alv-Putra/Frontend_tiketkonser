@@ -6,10 +6,10 @@ import MotionProvider from '@/components/landing/MotionProvider';
 import LandingNav from '@/components/landing/LandingNav';
 import Hero from '@/components/landing/Hero';
 import LineupSection from '@/components/landing/LineupSection';
+import TrustSection from '@/components/landing/TrustSection';
 import Manifesto from '@/components/landing/Manifesto';
 import TapeMarquee from '@/components/landing/TapeMarquee';
 import ChooseSide from '@/components/landing/ChooseSide';
-import EventStubs from '@/components/landing/EventStubs';
 import AudienceSection from '@/components/landing/AudienceSection';
 import OrganizerSection from '@/components/landing/OrganizerSection';
 import FinalCta from '@/components/landing/FinalCta';
@@ -40,8 +40,8 @@ export default function LandingView() {
           <TapeMarquee />
           <Manifesto />
           <ChooseSide />
-          <EventStubs />
           <LineupSection />
+          <TrustSection />
           <AudienceSection />
           <OrganizerSection />
           <FinalCta />

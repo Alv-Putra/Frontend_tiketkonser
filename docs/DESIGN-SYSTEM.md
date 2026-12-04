@@ -93,7 +93,7 @@ Contoh: [`src/app/admin/login/layout.tsx`](../src/app/admin/login/layout.tsx). H
 | Border | `border-2 border-line`; hover `hover:border-tangerine` atau `hover:border-[#3F3F46]` |
 | Stiker / label miring | Chip kecil dengan `rotate-2`/`-rotate-6`, mis. pita "ADMIN ONLY" di login admin |
 | Teks outline | `text-outline` (warna garis via `[--stroke:#FF7A00]`, default putih) |
-| Sobekan tiket | `ticket-notch` (lubang di sisi kiri-kanan) atau perforasi manual (lihat `TicketCard`) |
+| Sobekan tiket | `ticket-notch` (lubang di sisi kiri-kanan) atau perforasi manual |
 | Tekstur grain | `grain` + `relative` pada section (sangat halus, statis) |
 | Bayangan oranye | `shadow-[0_30px_60px_-24px_rgba(255,77,0,0.6)]` — hanya untuk elemen unggulan |
 | Cahaya latar | `radial-gradient(...)` di `style` (lihat Hero / login admin). **Bukan** `blur-*`. |
@@ -111,7 +111,6 @@ Ada di [`src/components/landing/`](../src/components/landing/) — boleh dipakai
 | `RotatingWord` | Kata yang berganti bergiliran |
 | `SplitHeading` | Judul yang katanya naik saat terlihat |
 | `Reveal`, `Magnetic`, `TiltCard` (`motion.tsx`) | Muncul saat terlihat, tombol magnet, kartu miring 3D |
-| `TicketCard` | Kartu tiket berfoto |
 | `MotionProvider` | Wajib membungkus halaman yang memakai `m.*` dari Framer (lihat §6) |
 
 **Tombol utama**
@@ -190,7 +189,7 @@ Ada di [`src/components/landing/`](../src/components/landing/) — boleh dipakai
 | Kebutuhan | Alat | Contoh |
 |---|---|---|
 | Animasi masuk, loop (berayun, berputar, marquee) | **CSS keyframes** | `.hero-*` di `globals.css`, [`login.module.css`](../src/components/workspace/login.module.css) |
-| Hover, tap, layout/filter berpindah, muncul saat terlihat | **Framer Motion `m.*`** di dalam `MotionProvider` | `TicketCard`, filter genre di `EventStubs` |
+| Hover, tap, layout/filter berpindah, muncul saat terlihat | **Framer Motion `m.*`** di dalam `MotionProvider` | `Magnetic` di Hero, menu `LandingNav` |
 | Efek yang terikat posisi scroll (parallax, scrub) | **GSAP** lewat `useGsap` | `Manifesto.tsx`, `TapeMarquee.tsx` |
 
 - **Animasi khusus satu halaman → CSS Module** di folder halaman itu (seperti `login.module.css`), agar tidak membebani halaman lain.
@@ -226,7 +225,7 @@ Skill membantu proses; **aturan di dokumen ini tetap yang berlaku** (palet Neon 
 
 ## 7. Gambar
 
-- Format **JPEG**, ukuran **640×400**, target **≤ 60 KB** (kualitas ~72, progressive). Contoh: `public/images/events/`.
+- Format **JPEG**, ukuran **640×400**, target **≤ 60 KB** (kualitas ~72, progressive). Contoh: `public/images/bands/`.
 - Tampilkan dengan `next/image` + `unoptimized` agar tetap JPEG asli.
 - Foto pihak ketiga wajib dicatat kreditnya di [`docs/photo-credits.md`](photo-credits.md) (lisensi CC BY/BY-SA mewajibkan atribusi).
 

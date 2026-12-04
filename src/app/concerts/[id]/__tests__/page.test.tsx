@@ -21,11 +21,11 @@ async function renderPage(id: string) {
 }
 
 test('menampilkan data backend tanpa campuran konser contoh', async () => {
-  jest.mocked(festivalService.getFestivalById).mockResolvedValue(live);
+  jest.mocked(festivalService.getFestivalById).mockResolvedValue(live as never);
   await renderPage('12');
 
   expect(await screen.findAllByText('Gig Senja')).not.toHaveLength(0);
-  expect(festivalService.getFestivalById).toHaveBeenCalledWith('12', { useApi: true });
+  expect(festivalService.getFestivalById).toHaveBeenCalledWith('12');
   expect(screen.getAllByText('Rp150.000').length).toBeGreaterThan(0);
   await userEvent.click(screen.getByRole('button', { name: 'Lineup & Rundown' }));
   expect(screen.getByText('19.00 WIB')).toBeInTheDocument();

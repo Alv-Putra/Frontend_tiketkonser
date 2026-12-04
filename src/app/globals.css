@@ -389,83 +389,105 @@
    Landing Page Light Theme
    ========================================================================== */
 
-[data-theme="light"].landing-root {
+[data-theme="light"].landing-root, html[data-landing="light"] .landing-root {
   background-color: #FAF7F2;
   color: #09090B;
 }
 
-[data-theme="light"].landing-root .text-white {
+[data-theme="light"].landing-root .text-white, html[data-landing="light"] .landing-root .text-white {
   color: #09090B;
 }
 
-[data-theme="light"].landing-root .text-mute {
+[data-theme="light"].landing-root .text-mute, html[data-landing="light"] .landing-root .text-mute {
   color: rgba(9, 9, 11, 0.65) !important;
 }
 
-[data-theme="light"].landing-root .border-line {
+[data-theme="light"].landing-root .border-line, html[data-landing="light"] .landing-root .border-line {
   border-color: rgba(9, 9, 11, 0.12) !important;
 }
 
-[data-theme="light"].landing-root section.border-b {
+[data-theme="light"].landing-root section.border-b, html[data-landing="light"] .landing-root section.border-b {
   border-bottom-color: rgba(9, 9, 11, 0.12) !important;
 }
 
-[data-theme="light"].landing-root .bg-ink:not(.badge-dark) {
+[data-theme="light"].landing-root .bg-ink:not(.badge-dark), html[data-landing="light"] .landing-root .bg-ink:not(.badge-dark) {
   background-color: #FAF7F2;
 }
 
-[data-theme="light"].landing-root .bg-onyx {
+[data-theme="light"].landing-root .bg-onyx, html[data-landing="light"] .landing-root .bg-onyx {
   background-color: #FFFFFF !important;
   border-color: rgba(9, 9, 11, 0.12) !important;
   box-shadow: 0 4px 24px -6px rgba(0, 0, 0, 0.06);
 }
 
-[data-theme="light"].landing-root .bg-blaze,
-[data-theme="light"].landing-root .bg-tangerine,
-[data-theme="light"].landing-root .bg-blaze *,
-[data-theme="light"].landing-root .bg-tangerine *,
-[data-theme="light"].landing-root button.bg-blaze,
-[data-theme="light"].landing-root a.bg-blaze {
+[data-theme="light"].landing-root .bg-blaze, html[data-landing="light"] .landing-root .bg-blaze,
+[data-theme="light"].landing-root .bg-tangerine, html[data-landing="light"] .landing-root .bg-tangerine,
+[data-theme="light"].landing-root .bg-blaze *, html[data-landing="light"] .landing-root .bg-blaze *,
+[data-theme="light"].landing-root .bg-tangerine *, html[data-landing="light"] .landing-root .bg-tangerine *,
+[data-theme="light"].landing-root button.bg-blaze, html[data-landing="light"] .landing-root button.bg-blaze,
+[data-theme="light"].landing-root a.bg-blaze, html[data-landing="light"] .landing-root a.bg-blaze {
   color: #09090B !important;
 }
 
-[data-theme="light"].landing-root nav {
+[data-theme="light"].landing-root nav, html[data-landing="light"] .landing-root nav {
   background-color: rgba(255, 255, 255, 0.92) !important;
   border-color: rgba(9, 9, 11, 0.1) !important;
   box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.07);
 }
 
-[data-theme="light"].landing-root nav a.text-mute {
+[data-theme="light"].landing-root nav a.text-mute, html[data-landing="light"] .landing-root nav a.text-mute {
   color: rgba(9, 9, 11, 0.7) !important;
 }
 
-[data-theme="light"].landing-root nav a.text-mute:hover {
+[data-theme="light"].landing-root nav a.text-mute:hover, html[data-landing="light"] .landing-root nav a.text-mute:hover {
   color: #09090B !important;
 }
 
-[data-theme="light"].landing-root nav a.text-white {
+[data-theme="light"].landing-root nav a.text-white, html[data-landing="light"] .landing-root nav a.text-white {
   color: #09090B !important;
 }
 
-[data-theme="light"].landing-root .text-outline {
+/* Warna yang belum tertimpa: tombol outline putih dan latar transparan gelap. */
+[data-theme="light"].landing-root .border-white, html[data-landing="light"] .landing-root .border-white {
+  border-color: #09090B !important;
+}
+
+[data-theme="light"].landing-root .bg-onyx\/70, html[data-landing="light"] .landing-root .bg-onyx\/70,
+[data-theme="light"].landing-root .bg-ink\/90, html[data-landing="light"] .landing-root .bg-ink\/90 {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+}
+
+[data-theme="light"].landing-root .bg-line, html[data-landing="light"] .landing-root .bg-line {
+  background-color: rgba(9, 9, 11, 0.12) !important;
+}
+
+[data-theme="light"].landing-root .text-white\/5, html[data-landing="light"] .landing-root .text-white\/5 {
+  color: rgba(9, 9, 11, 0.05) !important;
+}
+
+[data-theme="light"].landing-root .hover\:text-white:hover, html[data-landing="light"] .landing-root .hover\:text-white:hover {
+  color: #09090B !important;
+}
+
+[data-theme="light"].landing-root .text-outline, html[data-landing="light"] .landing-root .text-outline {
   -webkit-text-stroke: 2px #09090B;
 }
 
-[data-theme="light"].landing-root footer {
+[data-theme="light"].landing-root footer, html[data-landing="light"] .landing-root footer {
   background-color: #FFFFFF !important;
   border-top-color: rgba(9, 9, 11, 0.12) !important;
   color: #09090B;
 }
 
-[data-theme="light"].landing-root footer .text-white {
+[data-theme="light"].landing-root footer .text-white, html[data-landing="light"] .landing-root footer .text-white {
   color: #09090B !important;
 }
 
-[data-theme="light"].landing-root footer .text-mute {
+[data-theme="light"].landing-root footer .text-mute, html[data-landing="light"] .landing-root footer .text-mute {
   color: rgba(9, 9, 11, 0.65) !important;
 }
 
-[data-theme="light"].landing-root footer .border-line {
+[data-theme="light"].landing-root footer .border-line, html[data-landing="light"] .landing-root footer .border-line {
   border-color: rgba(9, 9, 11, 0.12) !important;
 }
 

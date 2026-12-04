@@ -11,7 +11,7 @@ import { ORGANIZER_HREF } from './data';
 
 const LINKS = [
   { id: 'jalur', label: 'Pilih jalur' },
-  { id: 'event', label: 'Event' },
+  { id: 'aman', label: 'Keamanan' },
   { id: 'penonton', label: 'Penonton' },
   { id: 'organizer', label: 'Organizer' },
 ];
@@ -165,7 +165,7 @@ export default function LandingNav() {
           {/* Progres scroll halaman */}
           <m.span
             aria-hidden
-            className="absolute inset-x-6 bottom-0 h-[2px] origin-left rounded-full bg-gradient-to-r from-blaze to-tangerine"
+            className="absolute inset-x-6 bottom-0 h-[2px] origin-left rounded-full bg-blaze"
             style={{ scaleX: progress }}
           />
         </nav>

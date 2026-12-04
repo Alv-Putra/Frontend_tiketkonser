@@ -6,7 +6,10 @@ export const APP_LINKS: { playStore: string | null; appStore: string | null } = 
   appStore: null,
 };
 
-export const ORGANIZER_HREF = '/organizer';
+// Pintu masuk organizer dari halaman publik: pendaftaran (login ada di halaman itu juga).
+export const ORGANIZER_HREF = '/organizer/register';
+// shortcut: alamat dukungan sementara; ganti dengan email resmi Tixo sebelum rilis.
+export const SUPPORT_EMAIL = 'support@tixo.id';
 
 export interface BandPhoto {
   name: string;
@@ -87,6 +90,15 @@ export const AUDIENCE_STEPS = [
   },
 ];
 
+// Ketentuan organizer (dipakai di /terms); sesuaikan bila aturan backend berubah.
+export const ORGANIZER_RULES = [
+  { title: 'Akun diverifikasi dulu', body: 'Daftar dengan akta PT/CV, NIB, NPWP, dan KTP penanggung jawab. Admin memeriksa sebelum kamu bisa membuat event.' },
+  { title: 'Event direview admin', body: 'Setiap event diajukan dulu dan ditinjau admin paling lambat 3×24 jam sebelum tayang di app.' },
+  { title: 'Lengkapi sebelum diajukan', body: 'Minimal satu kelas tiket dan denah kursi wajib ada. Berkas izin acara boleh menyusul.' },
+  { title: 'Harga terkunci setelah diajukan', body: 'Yang bisa diubah tinggal kuota dan status tiket, jadi harga yang dilihat penonton tidak berubah diam-diam.' },
+  { title: 'Ditolak? Perbaiki lalu ajukan ulang', body: 'Admin selalu menyertakan alasan. Event yang ditolak bisa diedit dan diajukan lagi.' },
+];
+
 export const ORGANIZER_FEATURES = [
   {
     title: 'Bikin event dalam menit',
@@ -94,7 +106,7 @@ export const ORGANIZER_FEATURES = [
   },
   {
     title: 'Atur kategori tiket',
-    body: 'Presale, reguler, VIP, dengan kuota dan harga masing-masing. Ubah kapan saja.',
+    body: 'Presale, reguler, VIP, dengan kuota dan harga masing-masing, plus denah kursi sendiri.',
   },
   {
     title: 'Pantau penjualan live',
@@ -105,53 +117,3 @@ export const ORGANIZER_FEATURES = [
     body: 'Petugas scan tiket di gerbang. Tiket ganda dan tiket palsu langsung ditolak.',
   },
 ];
-
-export interface EventPhoto {
-  src: string;
-  credit: string;
-  license: string;
-  source: string;
-}
-
-// Foto sampul tiket (JPEG 640×400).
-const PHOTO: Record<string, EventPhoto> = {
-  'rock-revolution': { src: '/images/events/rock-revolution.jpg', credit: 'Raph_PH', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:GunsNRoses160617-61_(35271773841).jpg' },
-  'java-jazz': { src: '/images/events/java-jazz.jpg', credit: 'Azwari Nugraha', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Hubert_Laws_at_the_Jakarta_International_Java_Jazz_Festival_2010.jpg' },
-  coldplay: { src: '/images/events/coldplay.jpg', credit: 'Richard Humphrey', license: 'CC BY-SA 2.0', source: 'https://commons.wikimedia.org/wiki/File:Coldplay_concert_at_The_Emirates_Stadium_-_geograph.org.uk_-_2982682.jpg' },
-  'backstreet-boys': { src: '/images/events/backstreet-boys.jpg', credit: 'Anirudh Koul', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Backstreet_Boys_Concert_2.jpg' },
-  mltr: { src: '/images/events/mltr.jpg', credit: 'Ian Paul Saligumba', license: 'CC BY 3.0', source: 'https://commons.wikimedia.org/wiki/File:Michael_Learns_to_Rock_live_at_Philippines_(2022).jpg' },
-  'live-band-night': { src: '/images/events/live-band-night.jpg', credit: 'Shixart1985', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Live_band_performing_on_stage_at_night_during_a_music_festival_in_an_outdoor_venue.jpg' },
-  'summer-festival': { src: '/images/events/summer-festival.jpg', credit: 'Shixart1985', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Live_music_performance_at_a_summer_festival_with_energetic_crowd_and_talented_musicians_on_stage.jpg' },
-  'dj-stage': { src: '/images/events/dj-stage.jpg', credit: 'Vyacheslav Argenberg', license: 'CC BY 4.0', source: 'https://commons.wikimedia.org/wiki/File:Pattaya_Music_Festival,_DJ_on_stage_playing_music.jpg' },
-  'crowd-lights': { src: '/images/events/crowd-lights.jpg', credit: 'Hannah Rodrigo', license: 'CC0', source: 'https://commons.wikimedia.org/wiki/File:Concert_crowd_(Unsplash).jpg' },
-  'stadium-stage': { src: '/images/events/stadium-stage.jpg', credit: 'Ian Hughes', license: 'CC BY 2.0', source: 'https://commons.wikimedia.org/wiki/File:Guns_n_Roses_concert_at_Tottenham_July_2022.jpg' },
-};
-
-// Pasangan event → foto.
-const PHOTO_RULES: [RegExp, string][] = [
-  // Java Jazz harus lebih dulu (artisnya Guns N Roses).
-  [/java jazz/i, 'java-jazz'],
-  [/rock revolution|guns n/i, 'rock-revolution'],
-  [/coldplay/i, 'coldplay'],
-  [/backstreet|festival musik indonesia/i, 'backstreet-boys'],
-  [/michael learns|mltr/i, 'mltr'],
-  [/hindia/i, 'live-band-night'],
-  [/god bless/i, 'stadium-stage'],
-  [/ifan|seventeen/i, 'summer-festival'],
-  [/enau|edm|dj/i, 'dj-stage'],
-  [/soundrenaline/i, 'crowd-lights'],
-];
-
-// Foto cadangan untuk event lain.
-const FALLBACK = ['live-band-night', 'summer-festival', 'stadium-stage', 'crowd-lights', 'dj-stage'];
-
-export function photoForEvent(event: { title?: string; artist?: string; genre?: string }): EventPhoto {
-  const text = `${event.title ?? ''} ${event.artist ?? ''} ${event.genre ?? ''}`;
-  const rule = PHOTO_RULES.find(([re]) => re.test(text));
-  if (rule) return PHOTO[rule[1]];
-  let hash = 0;
-  for (const ch of event.title ?? '') hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return PHOTO[FALLBACK[hash % FALLBACK.length]];
-}
-
-export const EVENT_PHOTOS = Object.values(PHOTO);

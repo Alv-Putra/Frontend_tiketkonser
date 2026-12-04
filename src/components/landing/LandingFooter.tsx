@@ -13,8 +13,8 @@ const COLUMNS = [
   {
     title: 'Organizer',
     links: [
-      { href: ORGANIZER_HREF, label: 'Dashboard organizer' },
-      { href: '#organizer', label: 'Kenapa Tixo' },
+      { href: ORGANIZER_HREF, label: 'Daftar organizer' },
+      { href: '/#organizer', label: 'Kenapa Tixo' },
     ],
   },
   {

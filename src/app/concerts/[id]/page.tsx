@@ -74,7 +74,7 @@ export default function ConcertDetailPage({ params }: { params: Promise<{ id: st
   useEffect(() => {
     let mounted = true;
     festivalService
-      .getFestivalById(id, { useApi: true })
+      .getFestivalById(id)
       .then((data) => {
         if (!mounted) return;
         setLiveConcert(data);
@@ -98,7 +98,7 @@ export default function ConcertDetailPage({ params }: { params: Promise<{ id: st
           <div>
             <h1 className="font-display text-2xl font-bold">Konser tidak ditemukan</h1>
             <p className="mt-2 text-sm text-mute">Mungkin sudah dihapus atau tautannya salah</p>
-            <Link href="/#event" className="mt-6 inline-flex rounded-md bg-blaze px-4 py-2 text-sm font-semibold text-ink">Lihat konser lain</Link>
+            <Link href="/" className="mt-6 inline-flex rounded-md bg-blaze px-4 py-2 text-sm font-semibold text-ink">Lihat konser lain</Link>
           </div>
         )}
       </main>
@@ -112,7 +112,7 @@ export default function ConcertDetailPage({ params }: { params: Promise<{ id: st
       <header className="sticky top-0 z-40 bg-[#09090B]/90 backdrop-blur-md border-b border-[#27272A]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link
-            href="/#event"
+            href="/"
             className="inline-flex items-center gap-2 text-xs font-semibold text-[#A1A1AA] hover:text-[#FFFFFF] transition-colors py-2 px-3 rounded-lg hover:bg-[#141417]"
           >
             <ArrowLeft className="w-4 h-4 text-[#FF7A00]" />

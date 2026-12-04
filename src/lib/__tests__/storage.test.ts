@@ -13,7 +13,7 @@ describe('storage', () => {
   it('exposes storage keys with the conserid prefix', () => {
     expect(StorageKeys.AUTH_USER).toBe('conserid.auth.user');
     expect(StorageKeys.AUTH_TOKEN).toBe('conserid.auth.token');
-    expect(StorageKeys.USERS).toBe('conserid.users');
+    expect(StorageKeys.THEME_LANDING).toBe('conserid.theme.landing');
   });
 
   it('returns null when no value is stored', () => {
@@ -44,11 +44,11 @@ describe('storage', () => {
 
   it('clearAll removes every conserid key', () => {
     setItem(StorageKeys.AUTH_USER, { id: 1 });
-    setItem(StorageKeys.FESTIVALS, []);
+    setItem(StorageKeys.AUTH_TOKEN, []);
     localStorage.setItem('unrelated', 'keep');
     clearAll();
     expect(getItem(StorageKeys.AUTH_USER)).toBeNull();
-    expect(getItem(StorageKeys.FESTIVALS)).toBeNull();
+    expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
     expect(localStorage.getItem('unrelated')).toBe('keep');
   });
 

@@ -25,6 +25,11 @@ const getInitialWorkspaceTheme = (): ThemeMode => {
   return 'light';
 };
 
+// Samakan atribut <html> yang dipasang script di layout dengan tema landing aktif.
+const markLanding = (theme: ThemeMode) => {
+  document.documentElement.dataset.landing = theme;
+};
+
 export const useThemeStore = create<ThemeState>((set, get) => ({
   landingTheme: 'dark',
   workspaceTheme: 'light',
@@ -32,11 +37,13 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   initThemes: () => {
     const landing = getInitialLandingTheme();
     const workspace = getInitialWorkspaceTheme();
+    markLanding(landing);
     set({ landingTheme: landing, workspaceTheme: workspace });
   },
 
   setLandingTheme: (theme: ThemeMode) => {
     setItem(StorageKeys.THEME_LANDING, theme);
+    markLanding(theme);
     set({ landingTheme: theme });
   },
 
@@ -48,6 +55,7 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
   toggleLandingTheme: () => {
     const next: ThemeMode = get().landingTheme === 'dark' ? 'light' : 'dark';
     setItem(StorageKeys.THEME_LANDING, next);
+    markLanding(next);
     set({ landingTheme: next });
   },
 

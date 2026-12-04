@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
-import { m, useMotionValue, useSpring } from 'framer-motion';
+import { m } from 'framer-motion';
 import { useGsap } from '@/lib/gsap';
 import { BAND_PHOTOS } from './data';
 import DemoQR from './DemoQR';
@@ -29,7 +29,7 @@ function TicketStack() {
       />
       {/* Tiket di belakang: parallax GSAP > melayang */}
       <div data-hero="ticket-back" className="absolute inset-x-0 top-0">
-        <div data-hero="float">
+        <div>
           <div className="-translate-x-10 -translate-y-6 -rotate-[11deg] rounded-3xl bg-blaze p-5 text-ink">
             <div className="flex justify-between text-[10px] font-bold uppercase tracking-widest">
               <span>Sab, 22 Agu</span>
@@ -80,7 +80,7 @@ function TicketStack() {
               <div>
                 <p className="font-mono text-xs font-bold">#TX-0815-2026</p>
                 <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-ink px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-white">
-                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tangerine" />
+                  <span className="h-1.5 w-1.5 rounded-full bg-tangerine" />
                   Siap scan
                 </p>
               </div>
@@ -92,40 +92,12 @@ function TicketStack() {
   );
 }
 
-// Lampu sorot (tanpa blur).
-const BEAMS = ['left-[14%]', 'left-[78%]'];
-const beamStyle = {
-  background: 'linear-gradient(to bottom, rgba(255,122,0,0.22), rgba(255,77,0,0.05) 55%, transparent 85%)',
-  clipPath: 'polygon(44% 0, 56% 0, 100% 100%, 0 100%)',
-};
-
 export default function Hero() {
   const root = useRef<HTMLElement>(null);
 
   useGsap(
-    ({ gsap, ScrollTrigger }) => {
-      // Intro memakai CSS (.hero-* di globals.css).
-      // Loop, dijeda saat hero tidak terlihat.
-      const loops = [
-        ...gsap.utils.toArray<HTMLElement>('[data-hero="float"]').map((el, i) =>
-          gsap.to(el, { y: -14, duration: 2.6 + i * 0.6, ease: 'sine.inOut', yoyo: true, repeat: -1, delay: i * 0.4 })
-        ),
-        ...gsap.utils.toArray<HTMLElement>('[data-hero="beam"]').map((el, i) =>
-          gsap.fromTo(
-            el,
-            { rotate: i ? 12 : -12 },
-            { rotate: i ? -8 : 8, duration: 5 + i * 1.5, ease: 'sine.inOut', yoyo: true, repeat: -1 }
-          )
-        ),
-      ];
-      ScrollTrigger.create({
-        trigger: root.current,
-        start: 'top bottom',
-        end: 'bottom top',
-        onToggle: (self) => loops.forEach((t) => (self.isActive ? t.resume() : t.pause())),
-      });
-
-      // Parallax saat scroll.
+    ({ gsap }) => {
+      // Intro memakai CSS (.hero-* di globals.css). Parallax saat scroll.
       const scrub = { trigger: root.current, start: 'top top', end: 'bottom top', scrub: 0.6 };
       gsap.to('[data-hero="ticket"]', { y: -120, rotate: -6, ease: 'none', scrollTrigger: scrub });
       gsap.to('[data-hero="ticket-back"]', { y: 60, rotate: -6, ease: 'none', scrollTrigger: scrub });
@@ -134,19 +106,9 @@ export default function Hero() {
     root
   );
 
-  // Spotlight mengikuti kursor.
-  const mx = useSpring(useMotionValue(-600), { stiffness: 150, damping: 22 });
-  const my = useSpring(useMotionValue(-600), { stiffness: 150, damping: 22 });
-
   return (
     <section
       ref={root}
-      onPointerMove={(e) => {
-        if (e.pointerType !== 'mouse') return;
-        const rect = e.currentTarget.getBoundingClientRect();
-        mx.set(e.clientX - rect.left - 300);
-        my.set(e.clientY - rect.top - 300);
-      }}
       className="grain relative overflow-hidden border-b border-line"
       style={{
         // Cahaya panggung statis.
@@ -154,21 +116,6 @@ export default function Hero() {
           'radial-gradient(600px 480px at 92% 8%, rgba(255,77,0,0.22), transparent 70%), radial-gradient(520px 420px at 0% 100%, rgba(255,122,0,0.12), transparent 70%)',
       }}
     >
-      <m.div
-        aria-hidden
-        className="pointer-events-none absolute left-0 top-0 h-[600px] w-[600px] rounded-full"
-        style={{ x: mx, y: my, background: 'radial-gradient(circle, rgba(255,122,0,0.12), transparent 65%)' }}
-      />
-
-      {BEAMS.map((pos) => (
-        <div
-          key={pos}
-          aria-hidden
-          data-hero="beam"
-          className={`hero-fade-in pointer-events-none absolute -top-16 ${pos} hidden h-[120%] w-56 origin-top will-change-transform md:block`}
-          style={beamStyle}
-        />
-      ))}
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-4 pb-20 pt-28 sm:px-6 sm:pt-32 lg:grid-cols-[1.15fr_1fr] lg:gap-8 lg:px-8 lg:pb-28 lg:pt-36">
         <div>
@@ -176,7 +123,7 @@ export default function Hero() {
             data-hero="eyebrow"
             className="hero-fade inline-flex -rotate-2 items-center gap-2 rounded-full border-2 border-tangerine px-4 py-1.5 text-xs font-bold uppercase tracking-[0.2em] text-tangerine"
           >
-            <span className="h-2 w-2 animate-pulse rounded-full bg-blaze" />
+            <span className="h-2 w-2 rounded-full bg-blaze" />
             Musim <RotatingWord words={['konser', 'festival', 'tur', 'gig']} className="text-white" /> sudah mulai
           </p>
 
@@ -202,7 +149,7 @@ export default function Hero() {
 
           <p data-hero="fade" style={{ ['--d' as string]: '0.50s' }} className="hero-fade mt-7 max-w-xl text-lg leading-relaxed text-mute">
             Tixo menaruhmu di barisan depan. Beli tiket resmi lewat app dalam beberapa tap, atau buka panggungmu
-            sendiri sebagai organizer dan jual tiket ke ribuan penonton.
+            sendiri sebagai organizer dan jual tiket langsung ke penontonmu.
           </p>
 
           <div data-hero="fade" style={{ ['--d' as string]: '0.58s' }} className="hero-fade mt-9 flex flex-col gap-3 sm:flex-row">

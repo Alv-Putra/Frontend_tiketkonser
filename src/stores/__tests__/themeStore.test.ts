@@ -46,6 +46,7 @@ describe('useThemeStore', () => {
   it('sets landing theme and updates storage', () => {
     useThemeStore.getState().setLandingTheme('light');
     expect(useThemeStore.getState().landingTheme).toBe('light');
+    expect(document.documentElement.dataset.landing).toBe('light');
     expect(getItem(StorageKeys.THEME_LANDING)).toBe('light');
 
     useThemeStore.getState().setLandingTheme('dark');

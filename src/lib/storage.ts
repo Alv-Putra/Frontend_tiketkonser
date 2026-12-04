@@ -3,8 +3,6 @@ const PREFIX = 'conserid.';
 export const StorageKeys = {
   AUTH_USER: `${PREFIX}auth.user`,
   AUTH_TOKEN: `${PREFIX}auth.token`,
-  USERS: `${PREFIX}users`,
-  FESTIVALS: `${PREFIX}festivals`,
   THEME_LANDING: `${PREFIX}theme.landing`,
   THEME_WORKSPACE: `${PREFIX}theme.workspace`,
 };

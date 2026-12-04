@@ -27,6 +27,10 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className="h-full dark" suppressHydrationWarning>
+      <head>
+        {/* Pasang tema landing sebelum paint agar mode terang tidak berkedip gelap. */}
+        <script dangerouslySetInnerHTML={{ __html: "try{if(JSON.parse(localStorage.getItem('conserid.theme.landing'))==='light')document.documentElement.dataset.landing='light'}catch(e){}" }} />
+      </head>
       <body
         suppressHydrationWarning
         className={`${ptSans.variable} min-h-screen flex flex-col bg-[#09090B] text-[#FFFFFF] font-sans antialiased`}
