@@ -1,5 +1,5 @@
-import OrganizerDashboard from '@/components/organizer/OrganizerDashboard';
+import OrganizerAnalytics from '@/components/organizer/OrganizerAnalytics';
 
 export default function OrganizerSalesPage() {
-  return <OrganizerDashboard salesOnly />;
+  return <OrganizerAnalytics />;
 }

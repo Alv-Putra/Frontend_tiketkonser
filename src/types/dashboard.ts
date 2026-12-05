@@ -320,3 +320,21 @@ export interface OrganizerProfile {
   account_email: string;
   documents: { type: 'business_entity' | 'nib' | 'npwp' | 'pic_ktp'; uploaded: boolean }[];
 }
+
+/** GET /organizer/finance: dari pesanan lunas; biaya pesanan campuran dibagi proporsional oleh backend. */
+export interface OrganizerFinance {
+  summary: { ticket_sales: number; discount: number; service_fee: number; tax: number; total: number; net: number; orders: number; tickets: number };
+  events: { id: string; title: string; ticket_sales: number; tickets: number; orders: number }[];
+  transactions: {
+    order_number: string;
+    event: string | null;
+    tickets: number;
+    ticket_sales: number;
+    discount: number;
+    service_fee: number;
+    tax: number;
+    total: number;
+    payment_method: string | null;
+    paid_at: string;
+  }[];
+}

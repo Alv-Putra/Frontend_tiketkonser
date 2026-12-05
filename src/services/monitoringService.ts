@@ -103,7 +103,7 @@ class MonitoringService {
       numericAmount: Number(p.gross_amount),
       method: p.payment_method || 'Transfer Bank',
       date: shortDate(p.paid_at || o.created_at),
-      status: p.status === 'success' ? 'Terverifikasi' : 'Perlu verifikasi',
+      status: p.status === 'settlement' ? 'Terverifikasi' : 'Perlu verifikasi',
     })));
   }
 }

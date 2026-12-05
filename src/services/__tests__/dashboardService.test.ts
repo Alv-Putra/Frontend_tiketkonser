@@ -23,6 +23,7 @@ import {
   saveOrganizerSeatMap,
   markNotificationRead,
   fetchOrganizerCharts,
+  fetchOrganizerFinance,
   fetchOrganizerDashboardEvents,
   fetchOrganizerDashboardSales,
   fetchOrganizerEventDetail,
@@ -184,4 +185,12 @@ test('menyimpan denah organizer dan mengambil denah publik dengan viewport', asy
   expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/event/23/seat-map', { method: 'PUT', body: payload });
   expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/events/23/seat-map', { auth: false });
   expect(apiFetch).toHaveBeenNthCalledWith(3, '/api/v1/events/23/seat-map?x=10&y=0&width=401&height=300', { auth: false });
+});
+
+test('fetchOrganizerFinance mengirim rentang tanggal hanya bila ada', async () => {
+  jest.mocked(apiFetch).mockClear().mockResolvedValue({});
+  await fetchOrganizerFinance();
+  await fetchOrganizerFinance({ start_date: '2026-11-06', end_date: '' });
+  expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/finance');
+  expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/organizer/finance?start_date=2026-11-06');
 });

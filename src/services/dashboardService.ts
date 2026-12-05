@@ -13,6 +13,7 @@ import type {
   OrganizerChartData,
   OrganizerDashboardEvents,
   OrganizerDashboardSales,
+  OrganizerFinance,
   OrganizerProfile,
   OrganizerEventDetail,
   OrganizerTicket,
@@ -113,6 +114,11 @@ function fetchDashboardCharts(role: 'admin' | 'organizer', params?: OrganizerCha
 
 export function fetchAdminCharts(params?: DashboardChartQuery): Promise<DashboardChartData> {
   return fetchDashboardCharts('admin', params);
+}
+
+export function fetchOrganizerFinance(range: { start_date?: string; end_date?: string } = {}): Promise<OrganizerFinance> {
+  const query = new URLSearchParams(Object.entries(range).filter(([, value]) => value) as [string, string][]);
+  return apiFetch(`/api/v1/organizer/finance${query.size ? `?${query}` : ''}`);
 }
 
 export function fetchOrganizerCharts(params?: OrganizerChartQuery): Promise<OrganizerChartData> {

@@ -54,7 +54,7 @@ export default function WorkspaceSidebar() {
     ] },
     { title: 'Bisnis', items: [
       { label: 'Analitik', href: '/organizer/sales', icon: ChartNoAxesColumn },
-      { label: 'Keuangan', href: '/organizer/finance', icon: Wallet, soon: true },
+      { label: 'Keuangan', href: '/organizer/finance', icon: Wallet },
       { label: 'Transaksi', href: '/organizer/transactions', icon: Receipt, soon: true },
       { label: 'Promosi', href: '/organizer/promotions', icon: TicketPercent, soon: true },
     ] },

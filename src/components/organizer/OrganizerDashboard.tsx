@@ -1,15 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { DashboardFrame, DashboardHeader, DashboardNotice, RefreshButton, dashboardOrderStatus } from '@/components/workspace/DashboardKit';
+import { DashboardFrame, DashboardNotice, RefreshButton, dashboardOrderStatus } from '@/components/workspace/DashboardKit';
 import { dateQuery } from '@/components/workspace/DashboardOverview';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { formatCurrency } from '@/lib/formatters';
 import { fetchOrganizerCharts, fetchOrganizerDashboardEvents } from '@/services/dashboardService';
 import type { DashboardChart, DashboardChartData, DashboardChartInterval, OrganizerChartData } from '@/types/dashboard';
 import { SellGauge, StatusBar, TicketClassSales, TicketFunnel, TopConcertsTable, type Legend } from './OrganizerCharts';
-import OrganizerEventPicker from './OrganizerEventPicker';
-import OrganizerEventSales, { eventStatuses } from './OrganizerEventSales';
+import { eventStatuses } from './OrganizerEventSales';
 import OrganizerTrend from './OrganizerTrend';
 import Select from '@/components/ui/Select';
 
@@ -32,7 +31,7 @@ const eventColors: Record<string, string> = {
 const eventLegend: Legend = Object.fromEntries(Object.entries(eventStatuses).map(([key, { label }]) => [key, { label, color: eventColors[key] }]));
 const countOf = (chart: DashboardChart, key: string) => chart.series[0]?.data[chart.labels.indexOf(key)] ?? 0;
 
-function Segmented<T extends string | number>({ label, value, options, onChange }: {
+export function Segmented<T extends string | number>({ label, value, options, onChange }: {
   label: string;
   value: T;
   options: [T, string][];
@@ -190,20 +189,6 @@ function OrganizerHome() {
   );
 }
 
-export default function OrganizerDashboard({ salesOnly = false }: { salesOnly?: boolean }) {
-  if (salesOnly) {
-    return (
-      <DashboardFrame>
-        <DashboardHeader title="Laporan penjualan tiket" subtitle="Pendapatan dan penjualan per konser" />
-        <section aria-labelledby="detail-penjualan-konser" className="space-y-3">
-          <h2 id="detail-penjualan-konser" className="font-display text-xl font-semibold">Pilih konser untuk analisis</h2>
-          <OrganizerEventPicker>
-            {(event) => <OrganizerEventSales key={event.id} event={event} />}
-          </OrganizerEventPicker>
-        </section>
-      </DashboardFrame>
-    );
-  }
-
+export default function OrganizerDashboard() {
   return <DashboardFrame><OrganizerHome /></DashboardFrame>;
 }

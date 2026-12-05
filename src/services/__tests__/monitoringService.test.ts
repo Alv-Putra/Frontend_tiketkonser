@@ -134,7 +134,7 @@ describe('MonitoringService', () => {
           {
             order_number: 'ORD-1', total: '150000', status: 'paid', created_at: '2026-11-01T00:00:00Z',
             user: { email: 'a@mail.com', userProfiles: [{ full_name: 'Ani' }] },
-            payments: [{ public_id: 'pay-1', gross_amount: '150000', payment_method: 'qris', status: 'success', paid_at: '2026-11-01T01:00:00Z' }],
+            payments: [{ public_id: 'pay-1', gross_amount: '150000', payment_method: 'qris', status: 'settlement', paid_at: '2026-11-01T01:00:00Z' }],
           },
           { order_number: 'ORD-2', total: 0, status: 'pending', created_at: '2026-11-02T00:00:00Z', user: { email: 'b@mail.com' }, payments: [{ public_id: 'pay-2', gross_amount: 0, status: 'pending' }] },
           { order_number: 'ORD-3', total: 0, status: 'expired', created_at: '2026-11-03T00:00:00Z' },
