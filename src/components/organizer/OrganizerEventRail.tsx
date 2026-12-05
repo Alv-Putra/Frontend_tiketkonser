@@ -7,6 +7,7 @@ import { m, useReducedMotion } from 'framer-motion';
 import { ChevronLeft, ChevronRight, Lock, MapPin } from 'lucide-react';
 import { DashboardNotice, DashboardStatus, RefreshButton, ease } from '@/components/workspace/DashboardKit';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { useEventStatusStream } from '@/hooks/useEventStatusStream';
 import { fetchOrganizerDashboardEvents } from '@/services/dashboardService';
 import type { OrganizerDashboardEvent } from '@/types/dashboard';
 import { statusConfig } from './OrganizerEventList';
@@ -22,10 +23,34 @@ export function EventCards({ events, selected, onSelect, lockLabel }: {
   lockLabel?: string;
 }) {
   const reduced = useReducedMotion();
+  const [filter, setFilter] = useState('all');
   if (!events.length) return null;
+  const statuses = [...new Set(events.map((event) => event.status))];
+  const shown = filter === 'all' || !statuses.includes(filter) ? events : events.filter((event) => event.status === filter);
+  const pick = (value: string) => {
+    setFilter(value);
+    const next = value === 'all' ? events : events.filter((event) => event.status === value);
+    if (!next.some((event) => event.id === selected)) onSelect(next[0]);
+  };
   return (
+    <>
+    {statuses.length > 1 && (
+      <div role="group" aria-label="Filter status event" className="flex flex-wrap gap-2">
+        {['all', ...statuses].map((value) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={shown === events ? value === 'all' : value === filter}
+            onClick={() => pick(value)}
+            className="cursor-pointer rounded-full border border-ink/10 bg-white px-3 py-1.5 text-xs font-semibold text-ink/70 hover:border-ink/30 aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze"
+          >
+            {value === 'all' ? 'Semua' : (statusConfig[value]?.label ?? value)} ({value === 'all' ? events.length : events.filter((event) => event.status === value).length})
+          </button>
+        ))}
+      </div>
+    )}
     <ul className="-mx-1 flex snap-x gap-3 overflow-x-auto px-1 pb-2">
-      {events.map((event, index) => {
+      {shown.map((event, index) => {
         const active = event.id === selected;
         const cfg = statusConfig[event.status] ?? { label: event.status, tone: 'neutral' as const };
         return (
@@ -59,6 +84,7 @@ export function EventCards({ events, selected, onSelect, lockLabel }: {
         );
       })}
     </ul>
+    </>
   );
 }
 
@@ -73,6 +99,7 @@ function Rail({ page, onPage, selected, onSelect, lockLabel }: {
   const { data, status, refresh } = useDashboardData(() => fetchOrganizerDashboardEvents(page));
   const events = data?.data ?? [];
   const current = events.find(({ id }) => id === selected) ?? events[0];
+  const live = useEventStatusStream(refresh, events.map(({ id }) => id));
 
   useEffect(() => { onSelect(current); }, [current, onSelect]);
 
@@ -95,6 +122,12 @@ function Rail({ page, onPage, selected, onSelect, lockLabel }: {
           <RefreshButton loading={status === 'loading'} refresh={refresh} />
         </div>
       </div>
+{live.message && (
+        <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blaze/40 bg-blaze/10 px-4 py-3 text-sm font-medium">
+          <span>{live.message}</span>
+          <button type="button" onClick={live.dismiss} className="cursor-pointer text-xs font-semibold underline">Tutup</button>
+        </div>
+      )}
       {status === 'error' && <DashboardNotice error>Daftar event gagal dimuat. Pilih Segarkan untuk mencoba lagi.</DashboardNotice>}
       {status === 'loading' && !events.length && <DashboardNotice>Memuat event…</DashboardNotice>}
       {status === 'ready' && !events.length && (

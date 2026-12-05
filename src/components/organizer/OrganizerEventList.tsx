@@ -9,6 +9,7 @@ import { DashboardFrame, DashboardHeader, DashboardNotice, ease, ghostButton, pr
 import MotionProvider from '@/components/landing/MotionProvider';
 import { createOrganizerEventStore } from '@/stores/organizerEventStore';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { useEventStatusStream } from '@/hooks/useEventStatusStream';
 import OrganizerEventForm from './OrganizerEventForm';
 import type { OrganizerDashboardEvent } from '@/types/dashboard';
 import { fetchOrganizerEventDetail, uploadOrganizerEventDocument, type EventCreateInput } from '@/services/dashboardService';
@@ -45,6 +46,7 @@ export default function OrganizerEventList() {
   const router = useRouter();
 
   useEffect(() => { void loadEvents(); }, [loadEvents]);
+  const live = useEventStatusStream(() => { void loadEvents(page); }, events.map(({ id }) => id));
 
   // Langkah kedua pembuatan event: susun denah kursi selagi masih draf.
   async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][]) {
@@ -97,7 +99,13 @@ export default function OrganizerEventList() {
           </m.button>
         </DashboardHeader>
 
-        {actionError && (
+{live.message && (
+          <div role="status" className="flex items-center justify-between gap-3 rounded-xl border border-blaze/40 bg-blaze/10 px-4 py-3 text-sm font-medium">
+            <span>{live.message}</span>
+            <button type="button" onClick={live.dismiss} className="cursor-pointer text-xs font-semibold underline">Tutup</button>
+          </div>
+        )}
+          {actionError && (
           <DashboardNotice error>{actionError}</DashboardNotice>
         )}
 
