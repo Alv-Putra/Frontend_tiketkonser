@@ -217,13 +217,19 @@ export function insideShape(shape: SectionShape, width: number, height: number, 
   return ellipse(width, width, height / 2) && !ellipse(width, Math.max(width - t, 1), Math.max(height / 2 - t, 1));
 }
 
-/** Satu kursi baru: di area, menyambung baris terakhir di sebelah kanan kursi terakhirnya; tanpa area, di titik `at`. */
-export function createSeat(draft: SeatMapDraft, sectionKey: string | null, at: { x: number; y: number }): DraftSeat {
-  const section = draft.sections.find((item) => item.key === sectionKey) ?? null;
-  const siblings = draft.seats.filter((seat) => seat.sectionKey === (section?.key ?? null));
+/** Nomor kursi berikutnya di baris terakhir sebuah area (atau kursi lepas bila null). */
+export function nextSeatLabel(seats: DraftSeat[], sectionKey: string | null) {
+  const siblings = seats.filter((seat) => seat.sectionKey === sectionKey);
   const row = siblings.length ? siblings[siblings.length - 1].row_label ?? 'A' : 'A';
   const inRow = siblings.filter((seat) => seat.row_label === row);
   const number = Math.max(0, ...inRow.map((seat) => seat.seat_number ?? 0)) + 1;
+  return { row, number, inRow };
+}
+
+/** Satu kursi baru: di area, menyambung baris terakhir di sebelah kanan kursi terakhirnya; tanpa area, di titik `at`. */
+export function createSeat(draft: SeatMapDraft, sectionKey: string | null, at: { x: number; y: number }): DraftSeat {
+  const section = draft.sections.find((item) => item.key === sectionKey) ?? null;
+  const { row, number, inRow } = nextSeatLabel(draft.seats, section?.key ?? null);
   const last = inRow[inRow.length - 1];
   const position = last
     ? { x: last.x + SEAT_SIZE + SEAT_GAP, y: last.y }

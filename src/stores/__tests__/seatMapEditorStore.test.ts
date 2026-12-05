@@ -112,9 +112,12 @@ test('kursi yang diseret masuk atau keluar area mengikuti area tempat dilepas', 
   const state = () => store.getState();
   state().updateSection('10', { ticket_type_id: '7' });
   state().moveSeat('101', 100, 100);
-  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: '10', ticket_type_id: '7' });
+  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: '10', ticket_type_id: '7', label: 'A2', row_label: 'A', seat_number: 2 });
+  // Digeser di dalam area yang sama: label tetap.
+  state().moveSeat('101', 120, 100);
+  expect(state().draft.seats.find((seat) => seat.key === '101').label).toBe('A2');
   state().moveSeat('101', 600, 400);
-  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: null, ticket_type_id: '7' });
+  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: null, ticket_type_id: '7', label: 'A1' });
 });
 
 test('menyimpan denah dan menampilkan error backend', async () => {

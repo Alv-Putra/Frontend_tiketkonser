@@ -12,6 +12,7 @@ import {
   moveSection,
   rotateSection,
   sectionAt,
+  nextSeatLabel,
   duplicateSection as copySection,
   toDraft,
   toPayload,
@@ -195,7 +196,11 @@ export function createSeatMapEditorStore(eventId: string) {
             const moved = clampRect({ ...seat, x, y }, draft);
             // Kursi masuk ke area tempat ia dilepas, atau jadi kursi lepas bila di luar semua area.
             const section = sectionAt(draft.sections, { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 });
-            return { ...moved, sectionKey: section?.key ?? null, ticket_type_id: section?.ticket_type_id ?? moved.ticket_type_id };
+            const sectionKey = section?.key ?? null;
+            if (sectionKey === seat.sectionKey) return moved;
+            // Pindah area: label diganti nomor berikutnya di area tujuan agar tidak kembar.
+            const { row, number } = nextSeatLabel(draft.seats.filter((item) => item.key !== key), sectionKey);
+            return { ...moved, sectionKey, row_label: row, seat_number: number, label: `${row}${number}`, ticket_type_id: section?.ticket_type_id ?? moved.ticket_type_id };
           }),
         }));
       },
