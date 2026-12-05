@@ -371,6 +371,16 @@ export function rotatePoint(p: { x: number; y: number }, cx: number, cy: number,
   return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
 }
 
+/** Area teratas yang memuat titik ini (memperhitungkan bentuk dan putaran area), atau null. */
+export function sectionAt(sections: DraftSection[], point: { x: number; y: number }) {
+  for (let i = sections.length - 1; i >= 0; i -= 1) {
+    const section = sections[i];
+    const local = rotatePoint(point, section.x + section.width / 2, section.y + section.height / 2, -section.rotation);
+    if (insideShape(section.shape, section.width, section.height, local.x - section.x, local.y - section.y)) return section;
+  }
+  return null;
+}
+
 /** Putar area ke sudut baru; posisi kursinya ikut berputar terhadap pusat area. */
 export function rotateSection(draft: SeatMapDraft, key: string, rotation: number): SeatMapDraft {
   const section = draft.sections.find((item) => item.key === key);

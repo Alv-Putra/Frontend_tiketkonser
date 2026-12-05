@@ -107,6 +107,16 @@ test('mengatur kursi terpilih: pindah, status, kelas tiket, hapus', async () => 
   state().deleteSelectedSeats();
 });
 
+test('kursi yang diseret masuk atau keluar area mengikuti area tempat dilepas', async () => {
+  const store = await loaded();
+  const state = () => store.getState();
+  state().updateSection('10', { ticket_type_id: '7' });
+  state().moveSeat('101', 100, 100);
+  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: '10', ticket_type_id: '7' });
+  state().moveSeat('101', 600, 400);
+  expect(state().draft.seats.find((seat) => seat.key === '101')).toMatchObject({ sectionKey: null, ticket_type_id: '7' });
+});
+
 test('menyimpan denah dan menampilkan error backend', async () => {
   const store = await loaded();
   const state = () => store.getState();

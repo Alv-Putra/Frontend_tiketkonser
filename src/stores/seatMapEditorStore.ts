@@ -11,6 +11,7 @@ import {
   generateSeatBlock,
   moveSection,
   rotateSection,
+  sectionAt,
   duplicateSection as copySection,
   toDraft,
   toPayload,
@@ -187,7 +188,16 @@ export function createSeatMapEditorStore(eventId: string) {
       },
 
       moveSeat(key, x, y) {
-        edit((draft) => ({ ...draft, seats: draft.seats.map((seat) => (seat.key === key ? clampRect({ ...seat, x, y }, draft) : seat)) }));
+        edit((draft) => ({
+          ...draft,
+          seats: draft.seats.map((seat) => {
+            if (seat.key !== key) return seat;
+            const moved = clampRect({ ...seat, x, y }, draft);
+            // Kursi masuk ke area tempat ia dilepas, atau jadi kursi lepas bila di luar semua area.
+            const section = sectionAt(draft.sections, { x: moved.x + moved.width / 2, y: moved.y + moved.height / 2 });
+            return { ...moved, sectionKey: section?.key ?? null, ticket_type_id: section?.ticket_type_id ?? moved.ticket_type_id };
+          }),
+        }));
       },
 
       selectSection(key) {

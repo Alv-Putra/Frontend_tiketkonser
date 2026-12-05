@@ -1,4 +1,4 @@
-import { createSeat, duplicateSection, rotateSection, insideShape, fillSectionSeats, labelFlip,
+import { sectionAt, createSeat, duplicateSection, rotateSection, insideShape, fillSectionSeats, labelFlip,
   COLOR_SWATCHES,
   DEFAULT_MAP_SIZE,
   SHAPE_PRESETS,
@@ -246,4 +246,16 @@ test('toPayload membulatkan angka desimal dan menjepit koordinat negatif', () =>
   expect(payload.width).toBe(800);
   expect(payload.seats[0]).toMatchObject({ x: 0, y: 11, height: 1 });
   expect(payload.shapes[0]).toMatchObject({ x: 13, width: 200, height: 80, rotation: 45 });
+});
+
+test('sectionAt memperhitungkan bentuk, putaran, dan area teratas', () => {
+  const box = { key: 'a', label: 'A', ticket_type_id: null, x: 0, y: 0, width: 200, height: 100, shape: 'rect' as const, rotation: 0 };
+  const top = { ...box, key: 'b', x: 50 };
+  expect(sectionAt([box, top], { x: 100, y: 50 })?.key).toBe('b');
+  expect(sectionAt([box], { x: 300, y: 50 })).toBeNull();
+  // Diputar 90°: kotak 200×100 menjadi tegak, titik (100, 130) kini di dalam.
+  expect(sectionAt([{ ...box, rotation: 90 }], { x: 100, y: 130 })?.key).toBe('a');
+  expect(sectionAt([box], { x: 100, y: 130 })).toBeNull();
+  // Lubang lengkung bukan bagian area.
+  expect(sectionAt([{ ...box, width: 160, height: 420, shape: 'curve' }], { x: 150, y: 210 })).toBeNull();
 });
