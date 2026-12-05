@@ -1,14 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Ellipse, Group, Layer, Line, Rect, Stage, Text, Transformer } from 'react-konva';
+import { Ellipse, Group, Layer, Line, Path, Rect, Stage, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { useStore, type StoreApi } from 'zustand';
-import { Grid2x2Plus, ImageUp, Maximize2, Minus, Plus, Save, SquareDashedMousePointer, Trash2 } from 'lucide-react';
+import { Copy, FlipHorizontal2, Grid2x2Plus, ImageUp, Maximize2, Minus, Plus, RotateCw, Save, SquareDashedMousePointer, Trash2 } from 'lucide-react';
 import { DashboardNotice, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import ColorField from '@/components/ui/ColorField';
 import Select from '@/components/ui/Select';
-import { SHAPE_PRESETS, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
+import { SHAPE_PRESETS, curvePath, curveThickness, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
 import { imageToDraft } from '@/lib/seatMapImport';
 import type { SeatMapEditorState } from '@/stores/seatMapEditorStore';
 import type { OrganizerTicket, SeatShapeType } from '@/types/dashboard';
@@ -59,7 +59,7 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
   const section = draft.sections.find((item) => item.key === selectedSection);
   const shape = draft.shapes.find((item) => item.key === selectedShape);
   const ticketColors = new Map(tickets.map((ticket) => [String(ticket.id), ticket.color]));
-  const shapeOptions = (Object.keys(SHAPE_PRESETS) as SeatShapeType[]).map((type) => ({ value: type, label: SHAPE_PRESETS[type].name }));
+  const shapeTypes = Object.keys(SHAPE_PRESETS) as SeatShapeType[];
   const ticketOptions = [{ value: '', label: 'Tanpa kelas tiket' }, ...tickets.map((ticket) => ({ value: String(ticket.id), label: ticket.name }))];
 
   const fitScale = Math.min(size.width / draft.width, size.height / draft.height) * 0.92;
@@ -185,15 +185,6 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           <button type="button" className={primaryButton} onClick={() => state.addSection(center())}>
             <Plus aria-hidden="true" className="size-4" />Tambah area
           </button>
-          <div className="w-44">
-            <Select
-              aria-label="Tambah elemen denah"
-              value=""
-              placeholder="Tambah elemen"
-              options={shapeOptions}
-              onChange={(type) => state.addShape(type as SeatShapeType, { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height * 0.18 })}
-            />
-          </div>
           <div className="flex gap-1.5">
             <button type="button" aria-label="Perkecil kanvas" className={tool} onClick={() => zoomBy(1 / 1.25)}><Minus aria-hidden="true" className="size-4" /></button>
             <button type="button" aria-label="Perbesar kanvas" className={tool} onClick={() => zoomBy(1.25)}><Plus aria-hidden="true" className="size-4" /></button>
@@ -216,6 +207,20 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           <button type="button" className={primaryButton} disabled={state.saving || !state.dirty} onClick={() => void state.save()}>
             <Save aria-hidden="true" className="size-4" />{state.saving ? 'Menyimpan…' : 'Simpan denah'}
           </button>
+        </div>
+        {/* Palet elemen: klik untuk menaruh di tengah layar, lalu seret, ubah ukuran, atau putar. */}
+        <div role="group" aria-label="Tambah elemen denah" className="flex flex-wrap gap-1.5 rounded-md border border-ink/10 bg-white p-1.5">
+          {shapeTypes.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => state.addShape(type, { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 })}
+              className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-sm px-2.5 text-xs font-semibold text-ink transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-blaze"
+            >
+              <ShapeIcon type={type} />
+              {SHAPE_PRESETS[type].name}
+            </button>
+          ))}
         </div>
         {importNote && <DashboardNotice error={importNote.error}>{importNote.text}</DashboardNotice>}
         {imported && (
@@ -327,7 +332,16 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
                 <input id="shape-rotation" type="number" min={-360} max={360} value={Math.round(shape.rotation)} onChange={(e) => state.updateShape(shape.key, { rotation: Number(e.target.value) })} className={organizerInput} />
               </OrganizerField>
             </div>
-            <p className="text-xs text-ink/55">Tarik titik di sudut untuk mengubah ukuran, titik atas untuk memutar.</p>
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.duplicateShape(shape.key)}><Copy aria-hidden="true" className="size-4" />Duplikat</button>
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.updateShape(shape.key, { rotation: (shape.rotation + 90) % 360 })}><RotateCw aria-hidden="true" className="size-4" />90°</button>
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.updateShape(shape.key, { rotation: (shape.rotation + 180) % 360 })}><FlipHorizontal2 aria-hidden="true" className="size-4" />Balik</button>
+            </div>
+            <p className="text-xs text-ink/55">
+              {shape.type === 'curve'
+                ? 'Lebar mengatur dalamnya lengkung, tinggi panjangnya. Duplikat lalu Balik untuk tribun di sisi seberang.'
+                : 'Tarik titik di sudut untuk mengubah ukuran, titik atas untuk memutar.'}
+            </p>
             <button type="button" className={`${ghostButton} w-full text-status-danger-bg`} onClick={() => state.deleteShape(shape.key)}>
               <Trash2 aria-hidden="true" className="size-4" />Hapus elemen
             </button>
@@ -435,12 +449,13 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           state.updateShape(item.key, { width, height, rotation: node.rotation(), x: node.x() - width / 2, y: node.y() - height / 2 });
         }}
       >
-        {item.type === 'circle'
+        {item.type === 'curve' && <Path x={-item.width / 2} y={-item.height / 2} data={curvePath(item.width, item.height)} fill={item.color} stroke={active ? color.blaze : undefined} strokeWidth={2 / view.scale} />}
+        {item.type === 'curve' ? null : item.type === 'circle'
           ? <Ellipse radiusX={item.width / 2} radiusY={item.height / 2} fill={item.color} stroke={active ? color.blaze : undefined} strokeWidth={2 / view.scale} />
           : !isText && <Rect x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} cornerRadius={item.type === 'stage' ? 4 : 10} fill={item.color} opacity={item.type === 'standing' ? 0.85 : 1} />}
         {isText && <Rect x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} fill={color.white} opacity={0.01} />}
         {item.label && (
-          <Text x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} align="center" verticalAlign="middle" text={item.label} fontSize={item.type === 'stage' ? 26 : 16} fontStyle="bold" fill={textColor} listening={false} />
+          <Text x={-item.width / 2} y={-item.height / 2} width={item.type === 'curve' ? curveThickness(item.width, item.height) : item.width} height={item.height} align="center" verticalAlign="middle" text={item.label} fontSize={item.type === 'stage' ? 26 : 16} fontStyle="bold" fill={textColor} listening={false} />
         )}
       </Group>
     );
@@ -475,4 +490,17 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
       </Group>
     );
   }
+}
+
+/** Pratinjau kecil bentuk dan warna elemen di palet. */
+function ShapeIcon({ type }: { type: SeatShapeType }) {
+  const fill = SHAPE_PRESETS[type].color;
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5 shrink-0">
+      {type === 'curve' ? <path d={curvePath(10, 22)} transform="translate(7 1)" fill={fill} />
+        : type === 'circle' ? <circle cx="12" cy="12" r="9" fill={fill} />
+          : type === 'text' ? <text x="12" y="17" textAnchor="middle" fontSize="15" fontWeight="700" fill={fill}>T</text>
+            : <rect x="2" y="6" width="20" height="12" rx="3" fill={fill} stroke="#09090B" strokeOpacity={0.15} />}
+    </svg>
+  );
 }

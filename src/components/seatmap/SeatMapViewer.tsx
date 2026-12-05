@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import { useSeatStatusStream } from '@/hooks/useSeatStatusStream';
-import { SHAPE_PRESETS, applyStatusDelta, readableText, seatFill, visible, type Rect } from '@/lib/seatMap';
+import { SHAPE_PRESETS, applyStatusDelta, curvePath, curveThickness, readableText, seatFill, visible, type Rect } from '@/lib/seatMap';
 import type { SeatMap, SeatStatus, SeatStatusDelta } from '@/types/dashboard';
 
 export const seatStatusStyle: Record<SeatStatus, { label: string; fill: string }> = {
@@ -170,11 +170,12 @@ export default function SeatMapViewer({ map, live = false, title = 'Denah kursi'
             const isText = shape.type === 'text';
             return (
               <g key={shape.id} transform={`rotate(${shape.rotation} ${cx} ${cy})`}>
-                {shape.type === 'circle'
+                {shape.type === 'curve' && <path d={curvePath(shape.width, shape.height)} transform={`translate(${shape.x} ${shape.y})`} style={{ fill }} />}
+                {shape.type === 'curve' ? null : shape.type === 'circle'
                   ? <ellipse cx={cx} cy={cy} rx={shape.width / 2} ry={shape.height / 2} style={{ fill }} />
                   : !isText && <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.type === 'stage' ? 4 : 10} style={{ fill }} opacity={shape.type === 'standing' ? 0.85 : 1} />}
                 {shape.label && (
-                  <text x={cx} y={cy} textAnchor="middle" dominantBaseline="central" className="font-display font-bold" style={{ fill: isText ? fill : readableText(fill), fontSize: shape.type === 'stage' ? 26 : 16 }}>{shape.label}</text>
+                  <text x={shape.type === 'curve' ? shape.x + curveThickness(shape.width, shape.height) / 2 : cx} y={cy} textAnchor="middle" dominantBaseline="central" className="font-display font-bold" style={{ fill: isText ? fill : readableText(fill), fontSize: shape.type === 'stage' ? 26 : 16 }}>{shape.label}</text>
                 )}
               </g>
             );

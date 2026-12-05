@@ -194,7 +194,7 @@ export interface Seat {
   status: SeatStatus;
 }
 
-export type SeatShapeType = 'stage' | 'standing' | 'entrance' | 'exit' | 'booth' | 'toilet' | 'bar' | 'text' | 'rect' | 'circle';
+export type SeatShapeType = 'stage' | 'standing' | 'entrance' | 'exit' | 'booth' | 'toilet' | 'bar' | 'text' | 'rect' | 'circle' | 'curve';
 
 export interface SeatShape {
   id: string;

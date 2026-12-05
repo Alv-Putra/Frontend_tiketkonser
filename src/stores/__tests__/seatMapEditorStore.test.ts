@@ -154,6 +154,15 @@ test('mengelola elemen denah: tambah, ubah, pilih, hapus', async () => {
   state().deleteShape(stage.key);
   expect(state().draft.shapes.map((shape) => shape.type)).toEqual(['toilet']);
   expect(state().selectedShape).toBeNull();
+
+  // Duplikat: salinan bergeser 40px dan langsung terpilih; key tak dikenal diabaikan.
+  state().duplicateShape(toilet.key);
+  const copy = state().draft.shapes[1];
+  expect(copy).toMatchObject({ type: 'toilet', x: toilet.x + 40, y: toilet.y + 40 });
+  expect(copy.key).not.toBe(toilet.key);
+  expect(state().selectedShape).toBe(copy.key);
+  state().duplicateShape('tidak-ada');
+  expect(state().draft.shapes).toHaveLength(2);
 });
 
 test('mengganti seluruh draf dari impor gambar', async () => {

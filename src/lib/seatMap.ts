@@ -51,7 +51,22 @@ export const SHAPE_PRESETS: Record<SeatShapeType, { name: string; label: string;
   text: { name: 'Teks', label: 'Label', width: 180, height: 40, color: '#09090B' },
   rect: { name: 'Kotak', label: '', width: 160, height: 100, color: '#E4E4E7' },
   circle: { name: 'Lingkaran', label: '', width: 120, height: 120, color: '#E4E4E7' },
+  curve: { name: 'Tribun lengkung', label: 'CAT', width: 160, height: 420, color: '#FFB27A' },
 };
+
+/**
+ * Path SVG tribun berbentuk "C" di dalam kotak w×h (titik 0,0 di kiri atas), terbuka ke kanan.
+ * Lebar mengatur dalamnya lengkung, tinggi panjangnya; putar 180° untuk sisi seberang.
+ */
+/** Tebal pita tribun lengkung; label diletakkan di pita ini, bukan di tengah huruf C yang kosong. */
+export const curveThickness = (width: number, height: number) => Math.min(width, height) * 0.45;
+
+export function curvePath(width: number, height: number) {
+  const t = curveThickness(width, height);
+  const rx = Math.max(width - t, 1);
+  const ry = Math.max(height / 2 - t, 1);
+  return `M${width} 0A${width} ${height / 2} 0 0 0 ${width} ${height}L${width} ${height - t}A${rx} ${ry} 0 0 1 ${width} ${t}Z`;
+}
 
 /** Palet cepat untuk warna kelas tiket dan elemen. */
 export const COLOR_SWATCHES = ['#FF4D00', '#FF7A00', '#FFB27A', '#FFD9BF', '#09090B', '#52525B', '#A1A1AA', '#E4E4E7'];
@@ -155,6 +170,11 @@ export function toPayload(draft: SeatMapDraft): SeatMapPayload {
 export function createShape(draft: SeatMapDraft, type: SeatShapeType, at: { x: number; y: number }): DraftShape {
   const { label, width, height, color } = SHAPE_PRESETS[type];
   return clampRect({ key: tempKey(), type, label, x: at.x - width / 2, y: at.y - height / 2, width, height, rotation: 0, color }, draft);
+}
+
+/** Salinan elemen, digeser sedikit agar tidak menumpuk persis. */
+export function duplicateShape(draft: SeatMapDraft, shape: DraftShape): DraftShape {
+  return clampRect({ ...shape, key: tempKey(), x: shape.x + 40, y: shape.y + 40 }, draft);
 }
 
 export function createSection(draft: SeatMapDraft, at: { x: number; y: number }): DraftSection {

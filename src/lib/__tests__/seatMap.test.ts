@@ -3,6 +3,9 @@ import {
   DEFAULT_MAP_SIZE,
   SHAPE_PRESETS,
   createShape,
+  curvePath,
+  curveThickness,
+  duplicateShape,
   readableText,
   seatFill,
   SEAT_SIZE,
@@ -143,4 +146,19 @@ describe('seatMap', () => {
     expect(seatFill('available', null, statusColors)).toBe('hijau');
     expect(seatFill('sold', '#5EC8F2', statusColors)).toBe('oranye');
   });
+});
+
+test('tribun lengkung: path C di dalam kotak dan pita untuk label', () => {
+  expect(curveThickness(160, 420)).toBe(72);
+  expect(curvePath(160, 420)).toBe('M160 0A160 210 0 0 0 160 420L160 348A88 138 0 0 1 160 72Z');
+  // Kotak terlalu kecil tetap menghasilkan radius positif.
+  expect(curvePath(10, 10)).toContain('A5.5 1 0 0 1');
+});
+
+test('duplikat elemen digeser dan tetap di dalam kanvas', () => {
+  const draft = { width: 400, height: 300, sections: [], seats: [], shapes: [] };
+  const shape = { key: 'a', type: 'rect' as const, label: '', x: 340, y: 10, width: 60, height: 40, rotation: 0, color: '#E4E4E7' };
+  const copy = duplicateShape(draft, shape);
+  expect(copy).toMatchObject({ x: 340, y: 50 });
+  expect(copy.key).not.toBe('a');
 });

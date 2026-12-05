@@ -42,13 +42,16 @@ function draftToMap(draft: SeatMapDraft, tickets: OrganizerTicket[]): SeatMap {
 /** Angka yang bergeser halus saat nilainya berubah. */
 function Count({ value, label }: { value: number; label: string }) {
   const reduced = useReducedMotion();
+  // Key per perubahan, bukan per nilai: 1 → 2 → 1 cepat membuat angka keluar & masuk ber-key sama.
+  const [change, setChange] = useState({ value, n: 0 });
+  if (change.value !== value) setChange({ value, n: change.n + 1 });
   return (
     <div className="min-w-0 rounded-xl border border-ink/10 bg-white px-4 py-3">
       <dt className="text-xs font-semibold text-ink/60">{label}</dt>
       <dd className="relative mt-1 h-7 overflow-hidden font-display text-2xl font-extrabold leading-7 tabular-nums">
         <AnimatePresence initial={false} mode="popLayout">
           <m.span
-            key={value}
+            key={change.n}
             className="block"
             initial={reduced ? false : { y: '100%', opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}

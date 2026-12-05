@@ -4,6 +4,7 @@ import {
   clampRect,
   createSection,
   createShape,
+  duplicateShape,
   fitSectionToSeats,
   generateSeatBlock,
   moveSection,
@@ -45,6 +46,7 @@ export interface SeatMapEditorState {
   addShape: (type: SeatShapeType, at: { x: number; y: number }) => void;
   updateShape: (key: string, patch: Partial<Pick<DraftShape, 'label' | 'color' | 'x' | 'y' | 'width' | 'height' | 'rotation'>>) => void;
   deleteShape: (key: string) => void;
+  duplicateShape: (key: string) => void;
   selectShape: (key: string | null) => void;
 }
 
@@ -185,6 +187,14 @@ export function createSeatMapEditorStore(eventId: string) {
           ...draft,
           shapes: draft.shapes.map((shape) => (shape.key === key ? clampRect({ ...shape, ...patch }, draft) : shape)),
         }));
+      },
+
+      duplicateShape(key) {
+        const source = get().draft.shapes.find((shape) => shape.key === key);
+        if (!source) return;
+        const copy = duplicateShape(get().draft, source);
+        edit((draft) => ({ ...draft, shapes: [...draft.shapes, copy] }));
+        set({ selectedShape: copy.key, selectedSection: null, selectedSeats: [] });
       },
 
       deleteShape(key) {
