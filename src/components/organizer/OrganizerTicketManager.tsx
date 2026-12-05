@@ -6,7 +6,10 @@ import { m, useReducedMotion } from 'framer-motion';
 import { DashboardFrame, DashboardHeader, DashboardNotice, DashboardStatus, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import MotionProvider from '@/components/landing/MotionProvider';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import Link from 'next/link';
+import { ArrowRight } from 'lucide-react';
 import OrganizerEventRail, { editableEvent } from './OrganizerEventRail';
+import { Steps } from './OrganizerSeatMap';
 import {
   fetchOrganizerTickets,
   createOrganizerTicket,
@@ -203,7 +206,13 @@ function EventTicketsSection({ event }: { event: OrganizerDashboardEvent }) {
           <h2 className="font-display text-xl font-extrabold text-ink">{event.title}</h2>
           <p className="text-xs text-ink/60">Daftar kategori dan kuota tiket untuk konser ini.</p>
         </div>
+        {editable && <Steps current={1} />}
         <div className="flex items-center gap-2">
+          {editable && tickets.length > 0 && (
+            <Link href={`/organizer/seat-map?event=${encodeURIComponent(event.id)}`} className={ghostButton}>
+              Lanjut ke denah<ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          )}
           <m.button
             type="button"
             onClick={() => { setEditingTicket(null); setModalOpen(true); }}

@@ -165,6 +165,45 @@ test('mengelola elemen denah: tambah, ubah, pilih, hapus', async () => {
   expect(state().draft.shapes).toHaveLength(2);
 });
 
+test('mengisi area berbentuk dengan kursi baru menggantikan kursi lama', async () => {
+  const store = await loaded();
+  const section = store.getState().draft.sections[0];
+  store.getState().updateSection(section.key, { shape: 'circle' });
+  store.getState().fillSection(section.key);
+  const own = store.getState().draft.seats.filter((seat) => seat.sectionKey === section.key);
+  expect(own.length).toBeGreaterThan(0);
+  expect(own.every((seat) => seat.key.startsWith('new-'))).toBe(true);
+  const before = store.getState().draft.seats.length;
+  store.getState().fillSection('tidak-ada');
+  expect(store.getState().draft.seats).toHaveLength(before);
+});
+
+test('menambah kursi satu per satu ke area atau sebagai kursi lepas', async () => {
+  const store = await loaded();
+  const section = store.getState().draft.sections[0];
+  store.getState().selectSection(section.key);
+  const before = store.getState().draft.seats.length;
+  store.getState().addSeat(section.key, { x: 0, y: 0 });
+  expect(store.getState().draft.seats).toHaveLength(before + 1);
+  expect(store.getState().selectedSection).toBe(section.key);
+  store.getState().addSeat(null, { x: 300, y: 300 });
+  const loose = store.getState().draft.seats.at(-1);
+  expect(loose.sectionKey).toBeNull();
+  expect(store.getState().selectedSeats).toEqual([loose.key]);
+});
+
+test('menduplikat dan memutar area', async () => {
+  const store = await loaded();
+  const section = store.getState().draft.sections[0];
+  store.getState().rotateSection(section.key, 90);
+  expect(store.getState().draft.sections[0].rotation).toBe(90);
+  store.getState().duplicateSection(section.key);
+  expect(store.getState().draft.sections).toHaveLength(2);
+  expect(store.getState().selectedSection).toBe(store.getState().draft.sections[1].key);
+  store.getState().duplicateSection('tidak-ada');
+  expect(store.getState().draft.sections).toHaveLength(2);
+});
+
 test('mengganti seluruh draf dari impor gambar', async () => {
   const store = await loaded();
   store.getState().selectSection(store.getState().draft.sections[0].key);

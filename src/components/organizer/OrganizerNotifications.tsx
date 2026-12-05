@@ -5,6 +5,7 @@ import { m, useReducedMotion } from 'framer-motion';
 import { Bell, CalendarDays, Check, CreditCard, ShoppingBag, type LucideIcon } from 'lucide-react';
 import { DashboardFrame, DashboardHeader, DashboardNotice, RefreshButton, ease, ghostButton } from '@/components/workspace/DashboardKit';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { useSocketEvents } from '@/hooks/useSocketEvents';
 import { fetchNotifications, markNotificationRead } from '@/services/dashboardService';
 import type { WorkspaceNotification } from '@/types/dashboard';
 
@@ -50,6 +51,7 @@ function NotificationItem({ item, index, onRead }: { item: WorkspaceNotification
 
 function NotificationPage({ page, onPage }: { page: number; onPage: (page: number) => void }) {
   const { data, status, refresh } = useDashboardData(() => fetchNotifications(page));
+  useSocketEvents({ 'notification:new': () => { void refresh(); } });
   const [failed, setFailed] = useState(false);
 
   async function read(id: string) {

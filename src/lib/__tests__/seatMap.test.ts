@@ -1,4 +1,4 @@
-import {
+import { createSeat, duplicateSection, rotateSection, insideShape, fillSectionSeats, labelFlip,
   COLOR_SWATCHES,
   DEFAULT_MAP_SIZE,
   SHAPE_PRESETS,
@@ -54,7 +54,7 @@ describe('seatMap', () => {
     expect(toPayload(draft)).toEqual({
       width: 800,
       height: 600,
-      sections: [{ label: 'VIP', ticket_type_id: '7', x: 0, y: 0, width: 300, height: 200, sort_order: 0 }],
+      sections: [{ label: 'VIP', ticket_type_id: '7', x: 0, y: 0, width: 300, height: 200, shape: 'rect', rotation: 0, sort_order: 0 }],
       seats: [
         { label: 'A1', section_label: 'VIP', ticket_type_id: '7', row_label: 'A', seat_number: 1, x: 16, y: 36, width: 28, height: 28, status: 'available' },
         { label: 'X', x: 500, y: 500, width: 28, height: 28, status: 'blocked' },
@@ -72,7 +72,7 @@ describe('seatMap', () => {
   });
 
   it('menyusun blok kursi dan melanjutkan baris yang sudah ada', () => {
-    const section: DraftSection = { key: 's', label: 'Tribun', ticket_type_id: '3', x: 100, y: 50, width: 200, height: 100 };
+    const section: DraftSection = { key: 's', label: 'Tribun', ticket_type_id: '3', x: 100, y: 50, width: 200, height: 100, shape: 'rect', rotation: 0 };
     const first = generateSeatBlock(section, [], 2, 3);
     expect(first).toHaveLength(6);
     expect(first[0].width).toBe(SEAT_SIZE);
@@ -161,4 +161,89 @@ test('duplikat elemen digeser dan tetap di dalam kanvas', () => {
   const copy = duplicateShape(draft, shape);
   expect(copy).toMatchObject({ x: 340, y: 50 });
   expect(copy.key).not.toBe('a');
+});
+
+test('labelFlip membalik label hanya saat elemen terbalik', () => {
+  expect([0, 90, 91, 180, 270, 271, -90, -180, 450].map(labelFlip)).toEqual([0, 0, 180, 180, 180, 0, 180, 180, 0]);
+});
+
+test('insideShape mengenali kotak, lingkaran, dan lengkung', () => {
+  expect([insideShape('rect', 100, 100, 50, 50), insideShape('rect', 100, 100, 120, 50)]).toEqual([true, false]);
+  expect([insideShape('circle', 100, 100, 50, 50), insideShape('circle', 100, 100, 5, 5)]).toEqual([true, false]);
+  // Lengkung terbuka ke kanan: pita di sisi kiri, tengah kosong.
+  expect([insideShape('curve', 160, 420, 10, 210), insideShape('curve', 160, 420, 150, 210)]).toEqual([true, false]);
+  expect([insideShape('curve-flip', 160, 420, 150, 210), insideShape('curve-flip', 160, 420, 10, 210)]).toEqual([true, false]);
+});
+
+test('fillSectionSeats hanya membuat kursi di dalam bentuk dan menomori baris dari A', () => {
+  const base = { key: 's', label: 'CAT', ticket_type_id: '3', x: 100, y: 50, width: 160, height: 420, rotation: 0 };
+  const rect = fillSectionSeats({ ...base, shape: 'rect' });
+  const curve = fillSectionSeats({ ...base, shape: 'curve' });
+  expect(curve.length).toBeGreaterThan(0);
+  expect(curve.length).toBeLessThan(rect.length);
+  expect(curve[0]).toMatchObject({ row_label: 'A', seat_number: 1, label: 'A1', sectionKey: 's', ticket_type_id: '3' });
+  expect(curve.every((seat) => insideShape('curve', 160, 420, seat.x - 100 + 14, seat.y - 50 + 14))).toBe(true);
+});
+
+test('fillSectionSeats menyusun cincin di lingkaran dan busur cermin di lengkung kanan', () => {
+  const base = { key: 'c', label: 'Bulat', ticket_type_id: null, x: 0, y: 0, width: 300, height: 300, rotation: 0 };
+  const circle = fillSectionSeats({ ...base, shape: 'circle' });
+  const center = (seat: { x: number; y: number }) => Math.hypot(seat.x + 14 - 150, seat.y + 14 - 150);
+  // Baris A = cincin terluar, semua kursi berjarak sama dari pusat.
+  const ringA = circle.filter((seat) => seat.row_label === 'A').map(center);
+  expect(Math.max(...ringA) - Math.min(...ringA)).toBeLessThan(2);
+  expect(circle.every((seat) => center(seat) <= 150)).toBe(true);
+  expect(fillSectionSeats({ ...base, width: 60, height: 60, shape: 'circle' })).toHaveLength(1);
+
+  const left = fillSectionSeats({ ...base, width: 160, height: 420, shape: 'curve' });
+  const right = fillSectionSeats({ ...base, width: 160, height: 420, shape: 'curve-flip' });
+  expect(right).toHaveLength(left.length);
+  expect(right[0].x).toBe(160 - left[0].x - 28);
+  expect(fillSectionSeats({ ...base, width: 10, height: 10, shape: 'curve' })).toEqual([]);
+});
+
+test('createSeat menyambung baris terakhir di area, atau membuat kursi lepas', () => {
+  const section = { key: 's', label: 'VIP', ticket_type_id: '7', x: 100, y: 100, width: 300, height: 200, shape: 'rect' as const, rotation: 0 };
+  const draft = { width: 800, height: 600, sections: [section], seats: [], shapes: [] };
+  const first = createSeat(draft, 's', { x: 0, y: 0 });
+  expect(first).toMatchObject({ label: 'A1', sectionKey: 's', ticket_type_id: '7', x: 116, y: 136 });
+  const second = createSeat({ ...draft, seats: [first] }, 's', { x: 0, y: 0 });
+  expect(second).toMatchObject({ label: 'A2', x: 116 + 36, y: 136 });
+  const loose = createSeat(draft, null, { x: 400, y: 300 });
+  expect(loose).toMatchObject({ label: 'A1', sectionKey: null, ticket_type_id: null, x: 386, y: 286 });
+  const odd = createSeat({ ...draft, seats: [{ ...first, row_label: null, seat_number: null }] }, 's', { x: 0, y: 0 });
+  expect(odd.label).toBe('A1');
+});
+
+test('rotateSection memutar posisi kursi terhadap pusat area, duplicateSection menyalin area dan kursi', () => {
+  const section = { key: 's', label: 'VIP', ticket_type_id: null, x: 0, y: 0, width: 200, height: 100, shape: 'rect' as const, rotation: 0 };
+  const seat = { key: 'k', sectionKey: 's', label: 'A1', row_label: 'A', seat_number: 1, ticket_type_id: null, x: 136, y: 36, width: 28, height: 28, status: 'available' as const };
+  const loose = { ...seat, key: 'l', sectionKey: null };
+  const draft = { width: 800, height: 600, sections: [section], seats: [seat, loose], shapes: [] };
+  const turned = rotateSection(draft, 's', 180);
+  expect(turned.sections[0].rotation).toBe(180);
+  expect(turned.seats[0]).toMatchObject({ x: 36, y: 36 });
+  expect(turned.seats[1]).toBe(loose);
+  expect(rotateSection(draft, 'x', 90)).toBe(draft);
+
+  const copied = duplicateSection(draft, 's');
+  expect(copied.draft.sections[1]).toMatchObject({ label: 'VIP 1', x: 40, y: 40, key: copied.key });
+  expect(copied.draft.seats.filter((item) => item.sectionKey === copied.key)).toEqual([expect.objectContaining({ x: 176, y: 76, row_label: 'B', label: 'B1' })]);
+  const noNumber = duplicateSection({ ...draft, seats: [{ ...seat, seat_number: null }, { ...seat, key: 'k2', seat_number: null }] }, 's');
+  expect(noNumber.draft.seats.slice(2).map((item) => item.label)).toEqual(['B', 'B']);
+  expect(duplicateSection(draft, 'x')).toEqual({ draft, key: null });
+
+  const filled = fillSectionSeats({ ...section, rotation: 90 });
+  expect(filled.every((item) => item.x + 14 >= 50 - 1 && item.x + 14 <= 150 + 1)).toBe(true);
+});
+
+test('toPayload membulatkan angka desimal dan menjepit koordinat negatif', () => {
+  const payload = toPayload({
+    width: 800.4, height: 600, sections: [],
+    seats: [{ key: 'k', sectionKey: null, label: 'A1', row_label: 'A', seat_number: 1, ticket_type_id: null, x: -3.2, y: 10.6, width: 28, height: 0.2, status: 'available' }],
+    shapes: [{ key: 'p', type: 'stage', label: '', x: 12.5, y: 0, width: 199.7, height: 80.2, rotation: 44.6, color: '#000' }],
+  });
+  expect(payload.width).toBe(800);
+  expect(payload.seats[0]).toMatchObject({ x: 0, y: 11, height: 1 });
+  expect(payload.shapes[0]).toMatchObject({ x: 13, width: 200, height: 80, rotation: 45 });
 });

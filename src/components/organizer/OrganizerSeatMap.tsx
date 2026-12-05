@@ -1,16 +1,19 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
-import { Check, Lock, MapPin } from 'lucide-react';
+import { Check, Lock, MapPin, SendHorizontal } from 'lucide-react';
 import { useStore } from 'zustand';
-import { DashboardFrame, DashboardHeader, DashboardNotice, Panel, RefreshButton, ease } from '@/components/workspace/DashboardKit';
+import { DashboardFrame, DashboardHeader, DashboardNotice, Panel, RefreshButton, ease, primaryButton } from '@/components/workspace/DashboardKit';
 import SeatMapViewer from '@/components/seatmap/SeatMapViewer';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import type { SeatMapDraft } from '@/lib/seatMap';
-import { findOrganizerSeatMap, fetchOrganizerTickets } from '@/services/dashboardService';
+import { findOrganizerSeatMap, fetchOrganizerTickets, submitOrganizerEvent } from '@/services/dashboardService';
+import OrganizerConfirmDialog from './OrganizerConfirmDialog';
+import { readableDocumentError } from './OrganizerEventDocuments';
 import { createSeatMapEditorStore } from '@/stores/seatMapEditorStore';
 import type { OrganizerDashboardEvent, OrganizerTicket, SeatMap } from '@/types/dashboard';
 import OrganizerEventRail, { editableEvent } from './OrganizerEventRail';
@@ -30,7 +33,7 @@ function draftToMap(draft: SeatMapDraft, tickets: OrganizerTicket[]): SeatMap {
     width: draft.width,
     height: draft.height,
     version: 0,
-    sections: draft.sections.map(({ key, label, ticket_type_id, x, y, width, height }, index) => ({ id: key, label, ticket_type_id, x, y, width, height, sort_order: index })),
+    sections: draft.sections.map(({ key, label, ticket_type_id, x, y, width, height, shape, rotation }, index) => ({ id: key, label, ticket_type_id, x, y, width, height, shape, rotation, sort_order: index })),
     seats: draft.seats.map(({ key, sectionKey, ticket_type_id, label, row_label, seat_number, x, y, width, height, status }) => ({
       id: key, section_id: sectionKey, ticket_type_id, label, row_label, seat_number, x, y, width, height, status,
     })),
@@ -67,10 +70,10 @@ function Count({ value, label }: { value: number; label: string }) {
 }
 
 /** Posisi denah di alur pembuatan event: detail → denah → ajukan. */
-function Steps({ locked }: { locked: boolean }) {
+/** Alur buat event: detail → kelas tiket → denah → ajukan. `current` = indeks tahap aktif. */
+export function Steps({ current }: { current: number }) {
   const reduced = useReducedMotion();
-  const steps = ['Detail event', 'Denah kursi', 'Ajukan ke admin'];
-  const current = locked ? 3 : 1;
+  const steps = ['Detail event', 'Kelas tiket', 'Denah kursi', 'Ajukan ke admin'];
   return (
     <ol aria-label="Tahap pembuatan event" className="flex flex-wrap items-center gap-2 text-xs font-semibold">
       {steps.map((label, index) => {
@@ -140,6 +143,24 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
   const state = useStore(store);
   const tickets = useDashboardData(() => fetchOrganizerTickets(event.id));
   const [tab, setTab] = useState<(typeof tabs)[number][0]>('editor');
+  const [confirm, setConfirm] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const router = useRouter();
+
+  async function submit() {
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      await submitOrganizerEvent(event.id);
+      router.push(`/organizer/concerts?event=${encodeURIComponent(event.id)}`);
+    } catch (err) {
+      setSubmitError(err instanceof Error ? readableDocumentError(err.message) : 'Pengajuan gagal. Coba lagi.');
+      setConfirm(false);
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   useEffect(() => { void store.getState().load(); }, [store]);
 
@@ -165,6 +186,29 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
         <Tabs tab={tab} setTab={setTab} />
         <p className="text-xs text-ink/60">Denah wajib sebelum event diajukan, dan bisa diubah selama event masih draf atau ditolak.</p>
       </div>
+      {/* Langkah terakhir: ajukan setelah denah tersimpan dan kelas tiket ada. */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-white p-4">
+        <p className="min-w-0 flex-1 basis-60 text-sm text-ink/70">
+          {!tickets.data?.length ? 'Buat kelas tiket dulu sebelum mengajukan.'
+            : !draft.seats.length && !draft.shapes.length ? 'Susun denah dulu sebelum mengajukan.'
+              : state.dirty ? 'Simpan denah dulu sebelum mengajukan.'
+                : 'Denah tersimpan. Ajukan event ke admin untuk direview (maks. 3×24 jam).'}
+        </p>
+        <button type="button" className={primaryButton} disabled={!tickets.data?.length || (!draft.seats.length && !draft.shapes.length) || state.dirty} onClick={() => setConfirm(true)}>
+          <SendHorizontal aria-hidden="true" className="size-4" />Ajukan ke admin
+        </button>
+      </div>
+      {submitError && <DashboardNotice error>{submitError}</DashboardNotice>}
+      {confirm && (
+        <OrganizerConfirmDialog
+          title="Ajukan event?"
+          description={`${event.title} akan dikirim ke admin. Selama direview, detail, tiket, dan denah tidak bisa diubah.`}
+          action="Ajukan"
+          busy={submitting}
+          onConfirm={() => void submit()}
+          onCancel={() => setConfirm(false)}
+        />
+      )}
       {tickets.status === 'error' && <DashboardNotice error>Kelas tiket gagal dimuat; kursi tetap bisa diatur tanpa kelas tiket.</DashboardNotice>}
       {tickets.status === 'ready' && !tickets.data?.length && (
         <DashboardNotice>Belum ada kelas tiket. <Link href={`/organizer/categories?event=${encodeURIComponent(event.id)}`} className="font-semibold underline">Buat kelas tiket</Link> agar area bisa diberi harga dan warna.</DashboardNotice>
@@ -222,7 +266,7 @@ export default function OrganizerSeatMap() {
                 </p>
                 <h2 className="mt-1 wrap-break-word font-display text-2xl font-extrabold leading-tight">{event.title}</h2>
               </div>
-              <Steps locked={!editableEvent(event.status)} />
+              <Steps current={editableEvent(event.status) ? 2 : 4} />
             </div>
             {editableEvent(event.status) ? <SeatMapStudio event={event} /> : <LockedSeatMap event={event} />}
           </>

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Maximize2, Minus, Plus } from 'lucide-react';
 import { useSeatStatusStream } from '@/hooks/useSeatStatusStream';
-import { SHAPE_PRESETS, applyStatusDelta, curvePath, curveThickness, readableText, seatFill, visible, type Rect } from '@/lib/seatMap';
+import { SHAPE_PRESETS, applyStatusDelta, curvePath, curveThickness, labelFlip, readableText, seatFill, visible, type Rect } from '@/lib/seatMap';
 import type { SeatMap, SeatStatus, SeatStatusDelta } from '@/types/dashboard';
 
 export const seatStatusStyle: Record<SeatStatus, { label: string; fill: string }> = {
@@ -175,15 +175,21 @@ export default function SeatMapViewer({ map, live = false, title = 'Denah kursi'
                   ? <ellipse cx={cx} cy={cy} rx={shape.width / 2} ry={shape.height / 2} style={{ fill }} />
                   : !isText && <rect x={shape.x} y={shape.y} width={shape.width} height={shape.height} rx={shape.type === 'stage' ? 4 : 10} style={{ fill }} opacity={shape.type === 'standing' ? 0.85 : 1} />}
                 {shape.label && (
-                  <text x={shape.type === 'curve' ? shape.x + curveThickness(shape.width, shape.height) / 2 : cx} y={cy} textAnchor="middle" dominantBaseline="central" className="font-display font-bold" style={{ fill: isText ? fill : readableText(fill), fontSize: shape.type === 'stage' ? 26 : 16 }}>{shape.label}</text>
+                  <text x={shape.type === 'curve' ? shape.x + curveThickness(shape.width, shape.height) / 2 : cx} y={cy} transform={`rotate(${labelFlip(shape.rotation)} ${shape.type === 'curve' ? shape.x + curveThickness(shape.width, shape.height) / 2 : cx} ${cy})`} textAnchor="middle" dominantBaseline="central" className="font-display font-bold" style={{ fill: isText ? fill : readableText(fill), fontSize: shape.type === 'stage' ? 26 : 16 }}>{shape.label}</text>
                 )}
               </g>
             );
           })}
           {shownSections.map((section) => (
-            <g key={section.id}>
-              <rect x={section.x} y={section.y} width={section.width} height={section.height} rx={10} className="fill-white stroke-ink/15" strokeWidth={2} vectorEffect="non-scaling-stroke" />
-              <text x={section.x + 14} y={section.y + 24} className="fill-ink/60 font-body text-[18px] font-semibold">{section.label}</text>
+            <g key={section.id} transform={`rotate(${section.rotation ?? 0} ${section.x + section.width / 2} ${section.y + section.height / 2})`}>
+              {section.shape === 'circle' ? (
+                <ellipse cx={section.x + section.width / 2} cy={section.y + section.height / 2} rx={section.width / 2} ry={section.height / 2} className="fill-white stroke-ink/15" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              ) : section.shape === 'curve' || section.shape === 'curve-flip' ? (
+                <path d={curvePath(section.width, section.height)} transform={section.shape === 'curve' ? `translate(${section.x} ${section.y})` : `translate(${section.x + section.width} ${section.y}) scale(-1 1)`} className="fill-white stroke-ink/15" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              ) : (
+                <rect x={section.x} y={section.y} width={section.width} height={section.height} rx={10} className="fill-white stroke-ink/15" strokeWidth={2} vectorEffect="non-scaling-stroke" />
+              )}
+              <text x={section.x + 14} y={!section.shape || section.shape === 'rect' ? section.y + 24 : section.y - 10} className="fill-ink/60 font-body text-[18px] font-semibold">{section.label}</text>
             </g>
           ))}
           {shownSeats.map((seat) => (

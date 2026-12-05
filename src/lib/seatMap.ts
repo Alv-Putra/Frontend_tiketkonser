@@ -1,4 +1,4 @@
-import type { Seat, SeatMap, SeatMapPayload, SeatShapeType, SeatStatus, SeatStatusDelta } from '@/types/dashboard';
+import type { SectionShape, Seat, SeatMap, SeatMapPayload, SeatShapeType, SeatStatus, SeatStatusDelta } from '@/types/dashboard';
 
 export interface Rect {
   x: number;
@@ -11,6 +11,8 @@ export interface DraftSection extends Rect {
   key: string;
   label: string;
   ticket_type_id: string | null;
+  shape: SectionShape;
+  rotation: number;
 }
 
 export interface DraftSeat extends Rect {
@@ -59,6 +61,9 @@ export const SHAPE_PRESETS: Record<SeatShapeType, { name: string; label: string;
  * Lebar mengatur dalamnya lengkung, tinggi panjangnya; putar 180° untuk sisi seberang.
  */
 /** Tebal pita tribun lengkung; label diletakkan di pita ini, bukan di tengah huruf C yang kosong. */
+/** 180 bila elemen diputar sampai terbalik, agar label dibalik lagi dan tetap terbaca. */
+export const labelFlip = (rotation: number) => { const r = ((rotation % 360) + 360) % 360; return r > 90 && r <= 270 ? 180 : 0; };
+
 export const curveThickness = (width: number, height: number) => Math.min(width, height) * 0.45;
 
 export function curvePath(width: number, height: number) {
@@ -118,8 +123,8 @@ export function toDraft(map: SeatMap | null): SeatMapDraft {
   return {
     width: map.width,
     height: map.height,
-    sections: map.sections.map(({ id, label, ticket_type_id, x, y, width, height }) => ({
-      key: String(id), label, ticket_type_id: ticket_type_id ? String(ticket_type_id) : null, x, y, width, height,
+    sections: map.sections.map(({ id, label, ticket_type_id, x, y, width, height, shape, rotation }) => ({
+      key: String(id), label, ticket_type_id: ticket_type_id ? String(ticket_type_id) : null, x, y, width, height, shape: shape ?? 'rect', rotation: rotation ?? 0,
     })),
     seats: map.seats.map((seat) => ({
       key: String(seat.id),
@@ -141,13 +146,17 @@ export function toDraft(map: SeatMap | null): SeatMapDraft {
   };
 }
 
+// Backend hanya menerima bilangan bulat; koordinat minimal 0, ukuran minimal 1.
+const pos = (value: number) => Math.max(0, Math.round(value));
+const len = (value: number) => Math.max(1, Math.round(value));
+
 export function toPayload(draft: SeatMapDraft): SeatMapPayload {
   const labels = new Map(draft.sections.map((section) => [section.key, section.label]));
   return {
-    width: draft.width,
-    height: draft.height,
-    sections: draft.sections.map(({ label, ticket_type_id, x, y, width, height }, index) => ({
-      label, ...(ticket_type_id && { ticket_type_id }), x, y, width, height, sort_order: index,
+    width: len(draft.width),
+    height: len(draft.height),
+    sections: draft.sections.map(({ label, ticket_type_id, x, y, width, height, shape, rotation }, index) => ({
+      label, ...(ticket_type_id && { ticket_type_id }), x: pos(x), y: pos(y), width: len(width), height: len(height), shape, rotation: Math.round(rotation), sort_order: index,
     })),
     seats: draft.seats.map((seat) => ({
       label: seat.label,
@@ -155,14 +164,14 @@ export function toPayload(draft: SeatMapDraft): SeatMapPayload {
       ...(seat.ticket_type_id && { ticket_type_id: seat.ticket_type_id }),
       ...(seat.row_label && { row_label: seat.row_label }),
       ...(seat.seat_number && { seat_number: seat.seat_number }),
-      x: seat.x,
-      y: seat.y,
-      width: seat.width,
-      height: seat.height,
+      x: pos(seat.x),
+      y: pos(seat.y),
+      width: len(seat.width),
+      height: len(seat.height),
       status: seat.status,
     })),
     shapes: draft.shapes.map(({ type, label, x, y, width, height, rotation, color }) => ({
-      type, ...(label && { label }), x, y, width, height, rotation: Math.round(rotation), color,
+      type, ...(label && { label }), x: pos(x), y: pos(y), width: len(width), height: len(height), rotation: Math.round(rotation), color,
     })),
   };
 }
@@ -182,11 +191,122 @@ export function createSection(draft: SeatMapDraft, at: { x: number; y: number })
     key: tempKey(),
     label: uniqueLabel(draft.sections.map(({ label }) => label), 'Area'),
     ticket_type_id: null,
+    shape: 'rect',
+    rotation: 0,
     x: at.x,
     y: at.y,
     width: 360,
     height: 220,
   }, draft);
+}
+
+export const SECTION_SHAPES: { value: SectionShape; name: string }[] = [
+  { value: 'rect', name: 'Kotak' },
+  { value: 'circle', name: 'Lingkaran' },
+  { value: 'curve', name: 'Lengkung kiri' },
+  { value: 'curve-flip', name: 'Lengkung kanan' },
+];
+
+/** Titik (relatif ke pojok kiri atas area) berada di dalam bentuk area. */
+export function insideShape(shape: SectionShape, width: number, height: number, px: number, py: number) {
+  const ellipse = (cx: number, rx: number, ry: number) => ((px - cx) / rx) ** 2 + ((py - height / 2) / ry) ** 2 <= 1;
+  if (shape === 'circle') return ellipse(width / 2, width / 2, height / 2);
+  if (shape === 'rect') return px >= 0 && py >= 0 && px <= width && py <= height;
+  if (shape === 'curve-flip') return insideShape('curve', width, height, width - px, py);
+  const t = curveThickness(width, height);
+  return ellipse(width, width, height / 2) && !ellipse(width, Math.max(width - t, 1), Math.max(height / 2 - t, 1));
+}
+
+/** Satu kursi baru: di area, menyambung baris terakhir di sebelah kanan kursi terakhirnya; tanpa area, di titik `at`. */
+export function createSeat(draft: SeatMapDraft, sectionKey: string | null, at: { x: number; y: number }): DraftSeat {
+  const section = draft.sections.find((item) => item.key === sectionKey) ?? null;
+  const siblings = draft.seats.filter((seat) => seat.sectionKey === (section?.key ?? null));
+  const row = siblings.length ? siblings[siblings.length - 1].row_label ?? 'A' : 'A';
+  const inRow = siblings.filter((seat) => seat.row_label === row);
+  const number = Math.max(0, ...inRow.map((seat) => seat.seat_number ?? 0)) + 1;
+  const last = inRow[inRow.length - 1];
+  const position = last
+    ? { x: last.x + SEAT_SIZE + SEAT_GAP, y: last.y }
+    : section ? { x: section.x + SECTION_PADDING, y: section.y + SECTION_HEADER } : { x: at.x - SEAT_SIZE / 2, y: at.y - SEAT_SIZE / 2 };
+  return clampRect({
+    key: tempKey(), sectionKey: section?.key ?? null, label: `${row}${number}`, row_label: row, seat_number: number,
+    ticket_type_id: section?.ticket_type_id ?? null, ...position, width: SEAT_SIZE, height: SEAT_SIZE, status: 'available',
+  }, draft);
+}
+
+/** Titik-titik berjarak sama di sepanjang busur elips (sudut a0..a1); jarak dihitung dari panjang busur. */
+function pointsOnEllipse(cx: number, cy: number, rx: number, ry: number, a0: number, a1: number, step: number, closed: boolean) {
+  const samples = 360;
+  const pts = Array.from({ length: samples + 1 }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / samples;
+    return { x: cx + rx * Math.cos(a), y: cy + ry * Math.sin(a) };
+  });
+  const lengths = [0];
+  for (let i = 1; i < pts.length; i += 1) lengths.push(lengths[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+  const total = lengths[samples];
+  const count = Math.floor(total / step);
+  // Busur terbuka: sisa panjang dibagi rata ke kedua ujung. Lingkaran penuh: jarak dibagi rata.
+  const gap = closed ? total / count : step;
+  const offset = closed ? 0 : (total - count * step) / 2 + step / 2;
+  return Array.from({ length: count }, (_, j) => {
+    const target = offset + j * gap;
+    let i = 1;
+    while (i < samples && lengths[i] < target) i += 1;
+    const t = (target - lengths[i - 1]) / (lengths[i] - lengths[i - 1]);
+    return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * t, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * t };
+  });
+}
+
+/** Pusat kursi per baris (relatif ke area) mengikuti bentuk: grid, cincin, atau busur. */
+function seatRows(shape: SectionShape, width: number, height: number) {
+  const step = SEAT_SIZE + SEAT_GAP;
+  const half = SEAT_SIZE / 2;
+  const rows: { x: number; y: number }[][] = [];
+  if (shape === 'rect') {
+    for (let y = SEAT_GAP + half; y + half <= height - SEAT_GAP; y += step) {
+      const row: { x: number; y: number }[] = [];
+      for (let x = SEAT_GAP + half; x + half <= width - SEAT_GAP; x += step) row.push({ x, y });
+      rows.push(row);
+    }
+  } else if (shape === 'circle') {
+    // Cincin dari luar ke dalam; sisa ruang di tengah diisi satu kursi.
+    for (let d = SEAT_GAP + half; ; d += step) {
+      const rx = width / 2 - d;
+      const ry = height / 2 - d;
+      if (Math.min(rx, ry) < step / 2) {
+        if (Math.min(rx, ry) > -half) rows.push([{ x: width / 2, y: height / 2 }]);
+        break;
+      }
+      rows.push(pointsOnEllipse(width / 2, height / 2, rx, ry, -Math.PI / 2, Math.PI * 1.5, step, true));
+    }
+  } else {
+    // Busur sejajar lengkungan, dari tepi luar ke dalam pita; ujung busur dijaga tetap di dalam area.
+    const t = curveThickness(width, height);
+    for (let d = SEAT_GAP + half; d <= t - half; d += step) {
+      const rx = width - d;
+      const ry = height / 2 - d;
+      const limit = Math.acos(Math.min(1, half / Math.max(rx, 1)));
+      const row = pointsOnEllipse(width, height / 2, rx, ry, Math.PI - limit, Math.PI + limit, step, false)
+        .reverse();
+      rows.push(shape === 'curve-flip' ? row.map((p) => ({ x: width - p.x, y: p.y })) : row);
+    }
+  }
+  return rows.filter((row) => row.length);
+}
+
+/** Isi seluruh area dengan kursi yang mengikuti bentuknya; baris dinomori dari A (baris luar dulu). */
+export function fillSectionSeats(section: DraftSection): DraftSeat[] {
+  const cx = section.x + section.width / 2;
+  const cy = section.y + section.height / 2;
+  return seatRows(section.shape, section.width, section.height).flatMap((row, r) => {
+    const label = rowLabel(r);
+    return row.map((local) => rotatePoint({ x: section.x + local.x, y: section.y + local.y }, cx, cy, section.rotation)).map((p, i) => ({
+      key: tempKey(), sectionKey: section.key, label: `${label}${i + 1}`, row_label: label, seat_number: i + 1,
+      ticket_type_id: section.ticket_type_id,
+      x: Math.round(p.x - SEAT_SIZE / 2), y: Math.round(p.y - SEAT_SIZE / 2),
+      width: SEAT_SIZE, height: SEAT_SIZE, status: 'available' as const,
+    }));
+  });
 }
 
 /** Susun blok kursi baris × kolom di dalam area, melanjutkan baris terakhir yang ada. */
@@ -242,6 +362,52 @@ export function moveSection(draft: SeatMapDraft, key: string, x: number, y: numb
     sections: draft.sections.map((item) => (item.key === key ? moved : item)),
     seats: draft.seats.map((seat) => (seat.sectionKey === key ? { ...seat, x: seat.x + dx, y: seat.y + dy } : seat)),
   };
+}
+
+export function rotatePoint(p: { x: number; y: number }, cx: number, cy: number, degrees: number) {
+  const a = (degrees * Math.PI) / 180;
+  const dx = p.x - cx;
+  const dy = p.y - cy;
+  return { x: cx + dx * Math.cos(a) - dy * Math.sin(a), y: cy + dx * Math.sin(a) + dy * Math.cos(a) };
+}
+
+/** Putar area ke sudut baru; posisi kursinya ikut berputar terhadap pusat area. */
+export function rotateSection(draft: SeatMapDraft, key: string, rotation: number): SeatMapDraft {
+  const section = draft.sections.find((item) => item.key === key);
+  if (!section) return draft;
+  const cx = section.x + section.width / 2;
+  const cy = section.y + section.height / 2;
+  const delta = rotation - section.rotation;
+  return {
+    ...draft,
+    sections: draft.sections.map((item) => (item.key === key ? { ...item, rotation } : item)),
+    seats: draft.seats.map((seat) => {
+      if (seat.sectionKey !== key) return seat;
+      const p = rotatePoint({ x: seat.x + seat.width / 2, y: seat.y + seat.height / 2 }, cx, cy, delta);
+      return { ...seat, x: Math.round(p.x - seat.width / 2), y: Math.round(p.y - seat.height / 2) };
+    }),
+  };
+}
+
+/** Salin area beserta kursinya, digeser 40px; nama area dibuat unik. */
+export function duplicateSection(draft: SeatMapDraft, key: string): { draft: SeatMapDraft; key: string | null } {
+  const section = draft.sections.find((item) => item.key === key);
+  if (!section) return { draft, key: null };
+  const copy = { ...section, key: tempKey(), label: uniqueLabel(draft.sections.map(({ label }) => label), section.label), x: section.x + 40, y: section.y + 40 };
+  // Baris salinan memakai huruf baris berikutnya yang belum dipakai di denah agar label kursi tidak kembar.
+  const used = new Set(draft.seats.map((seat) => seat.row_label));
+  const rows = new Map<string | null, string>();
+  let next = 0;
+  const seats = draft.seats.filter((seat) => seat.sectionKey === key).map((seat) => {
+    if (!rows.has(seat.row_label)) {
+      while (used.has(rowLabel(next))) next += 1;
+      rows.set(seat.row_label, rowLabel(next));
+      used.add(rowLabel(next));
+    }
+    const row = rows.get(seat.row_label);
+    return { ...seat, key: tempKey(), sectionKey: copy.key, row_label: row, label: `${row}${seat.seat_number ?? ''}`, x: seat.x + 40, y: seat.y + 40 };
+  });
+  return { draft: { ...draft, sections: [...draft.sections, copy], seats: [...draft.seats, ...seats] }, key: copy.key };
 }
 
 export function intersects(item: Rect, view: Rect, margin = 0) {

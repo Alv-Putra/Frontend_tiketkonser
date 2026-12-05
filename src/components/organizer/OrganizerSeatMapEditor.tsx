@@ -8,7 +8,7 @@ import { Copy, FlipHorizontal2, Grid2x2Plus, ImageUp, Maximize2, Minus, Plus, Ro
 import { DashboardNotice, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import ColorField from '@/components/ui/ColorField';
 import Select from '@/components/ui/Select';
-import { SHAPE_PRESETS, curvePath, curveThickness, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
+import { SECTION_SHAPES, SHAPE_PRESETS, curvePath, curveThickness, labelFlip, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
 import { imageToDraft } from '@/lib/seatMapImport';
 import type { SeatMapEditorState } from '@/stores/seatMapEditorStore';
 import type { OrganizerTicket, SeatShapeType } from '@/types/dashboard';
@@ -47,6 +47,8 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
   const { draft, selectedSection, selectedSeats, selectedShape } = state;
   const shapeNodes = useRef(new Map<string, Konva.Group>());
   const transformer = useRef<Konva.Transformer>(null);
+  const sectionTransformer = useRef<Konva.Transformer>(null);
+  const sectionNodes = useRef(new Map<string, Konva.Group>());
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 800, height: 560 });
   // null = pas layar; dihitung saat render sehingga ikut ukuran wadah dan denah.
@@ -81,6 +83,12 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
     transformer.current?.nodes(node ? [node] : []);
     transformer.current?.getLayer()?.batchDraw();
   }, [selectedShape, draft.shapes]);
+
+  useEffect(() => {
+    const node = selectedSection ? sectionNodes.current.get(selectedSection) : undefined;
+    sectionTransformer.current?.nodes(node ? [node] : []);
+    sectionTransformer.current?.getLayer()?.batchDraw();
+  }, [selectedSection, draft.sections]);
 
   useEffect(() => {
     if (!state.dirty) return;
@@ -185,6 +193,9 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           <button type="button" className={primaryButton} onClick={() => state.addSection(center())}>
             <Plus aria-hidden="true" className="size-4" />Tambah area
           </button>
+          <button type="button" className={ghostButton} onClick={() => state.addSeat(selectedSection, { x: viewport.x + viewport.width / 2, y: viewport.y + viewport.height / 2 })}>
+            <Plus aria-hidden="true" className="size-4" />{section ? `Tambah kursi ke ${section.label}` : 'Tambah kursi'}
+          </button>
           <div className="flex gap-1.5">
             <button type="button" aria-label="Perkecil kanvas" className={tool} onClick={() => zoomBy(1 / 1.25)}><Minus aria-hidden="true" className="size-4" /></button>
             <button type="button" aria-label="Perbesar kanvas" className={tool} onClick={() => zoomBy(1.25)}><Plus aria-hidden="true" className="size-4" /></button>
@@ -287,24 +298,51 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
                       event.target.position({ x: 0, y: 0 });
                     }}
                   >
-                    <Rect
-                      x={item.x}
-                      y={item.y}
-                      width={item.width}
-                      height={item.height}
-                      cornerRadius={10}
-                      fill={color.paper}
-                      stroke={active ? color.blaze : color.line}
-                      strokeWidth={active ? 3 / view.scale : 1.5 / view.scale}
+                    {/* Outline + label diputar terhadap pusat area; kursi digambar terpisah dengan posisi absolut. */}
+                    <Group
+                      x={item.x + item.width / 2}
+                      y={item.y + item.height / 2}
+                      rotation={item.rotation}
+                      ref={(node) => { if (node) sectionNodes.current.set(item.key, node); else sectionNodes.current.delete(item.key); }}
                       onClick={() => state.selectSection(item.key)}
                       onTap={() => state.selectSection(item.key)}
-                    />
-                    <Text x={item.x + 14} y={item.y + 12} text={item.label} fontSize={16} fontStyle="bold" fill={color.ink} listening={false} />
+                      onTransformEnd={(event) => {
+                        const node = event.target;
+                        const width = Math.max(80, Math.round(item.width * node.scaleX()));
+                        const height = Math.max(60, Math.round(item.height * node.scaleY()));
+                        node.scale({ x: 1, y: 1 });
+                        // Ukuran diubah tanpa menskalakan kursi; rotasi ikut memutar posisi kursi.
+                        state.updateSection(item.key, { x: Math.round(node.x() - width / 2), y: Math.round(node.y() - height / 2), width, height });
+                        if (Math.round(node.rotation()) !== item.rotation) state.rotateSection(item.key, Math.round(node.rotation()));
+                      }}
+                    >
+                      {(() => {
+                        const outline = { fill: color.paper, stroke: active ? color.blaze : color.line, strokeWidth: active ? 3 / view.scale : 1.5 / view.scale };
+                        if (item.shape === 'circle') return <Ellipse radiusX={item.width / 2} radiusY={item.height / 2} {...outline} />;
+                        if (item.shape === 'curve' || item.shape === 'curve-flip') {
+                          const flip = item.shape === 'curve-flip';
+                          return <Path x={flip ? item.width / 2 : -item.width / 2} y={-item.height / 2} scaleX={flip ? -1 : 1} data={curvePath(item.width, item.height)} {...outline} />;
+                        }
+                        return <Rect x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} cornerRadius={10} {...outline} />;
+                      })()}
+                      {/* Label area non-kotak ditaruh di atas bentuk agar tidak tertimpa kursi. */}
+                      <Text x={-item.width / 2 + 14} y={item.shape === 'rect' ? -item.height / 2 + 12 : -item.height / 2 - 24} text={item.label} fontSize={16} fontStyle="bold" fill={color.ink} listening={false} />
+                    </Group>
                     {shownSeats.filter((seat) => seat.sectionKey === item.key).map(renderSeat)}
                   </Group>
                 );
               })}
               {shownSeats.filter((seat) => !seat.sectionKey).map(renderSeat)}
+              <Transformer
+                ref={sectionTransformer}
+                rotationSnaps={[0, 45, 90, 135, 180, 225, 270, 315]}
+                borderStroke={color.blaze}
+                anchorStroke={color.blaze}
+                anchorFill={color.white}
+                anchorSize={9}
+                keepRatio={false}
+                boundBoxFunc={(oldBox, newBox) => (newBox.width < 40 * view.scale || newBox.height < 40 * view.scale ? oldBox : newBox)}
+              />
             </Layer>
           </Stage>
         </div>
@@ -323,10 +361,10 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
             <ColorField id="shape-color" label="Warna" value={shape.color} onChange={(value) => state.updateShape(shape.key, { color: value })} />
             <div className="grid grid-cols-3 gap-3">
               <OrganizerField id="shape-width" label="Lebar">
-                <input id="shape-width" type="number" min={20} value={shape.width} onChange={(e) => state.updateShape(shape.key, { width: Math.max(20, Number(e.target.value)) })} className={organizerInput} />
+                <SizeInput id="shape-width" min={20} value={shape.width} onCommit={(width) => state.updateShape(shape.key, { width })} />
               </OrganizerField>
               <OrganizerField id="shape-height" label="Tinggi">
-                <input id="shape-height" type="number" min={20} value={shape.height} onChange={(e) => state.updateShape(shape.key, { height: Math.max(20, Number(e.target.value)) })} className={organizerInput} />
+                <SizeInput id="shape-height" min={20} value={shape.height} onCommit={(height) => state.updateShape(shape.key, { height })} />
               </OrganizerField>
               <OrganizerField id="shape-rotation" label="Putar (°)">
                 <input id="shape-rotation" type="number" min={-360} max={360} value={Math.round(shape.rotation)} onChange={(e) => state.updateShape(shape.key, { rotation: Number(e.target.value) })} className={organizerInput} />
@@ -357,13 +395,39 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
             </OrganizerField>
             <div className="grid grid-cols-2 gap-3">
               <OrganizerField id="area-width" label="Lebar">
-                <input id="area-width" type="number" min={80} value={section.width} onChange={(e) => state.updateSection(section.key, { width: Math.max(80, Number(e.target.value)) })} className={organizerInput} />
+                <SizeInput id="area-width" min={80} value={section.width} onCommit={(width) => state.updateSection(section.key, { width })} />
               </OrganizerField>
               <OrganizerField id="area-height" label="Tinggi">
-                <input id="area-height" type="number" min={60} value={section.height} onChange={(e) => state.updateSection(section.key, { height: Math.max(60, Number(e.target.value)) })} className={organizerInput} />
+                <SizeInput id="area-height" min={60} value={section.height} onCommit={(height) => state.updateSection(section.key, { height })} />
               </OrganizerField>
             </div>
-            <fieldset className="space-y-3 rounded-md bg-paper p-3">
+            <OrganizerField id="area-rotation" label="Putar (°)">
+              <input id="area-rotation" type="number" min={-360} max={360} value={section.rotation} onChange={(e) => state.rotateSection(section.key, Number(e.target.value) || 0)} className={organizerInput} />
+            </OrganizerField>
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.duplicateSection(section.key)}><Copy aria-hidden="true" className="size-4" />Duplikat</button>
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.rotateSection(section.key, (section.rotation + 90) % 360)}><RotateCw aria-hidden="true" className="size-4" />90°</button>
+              <button type="button" className={`${ghostButton} px-2`} onClick={() => state.rotateSection(section.key, (section.rotation + 180) % 360)}><FlipHorizontal2 aria-hidden="true" className="size-4" />Balik</button>
+            </div>
+            <div role="group" aria-label="Bentuk area" className="space-y-2">
+              <p className="text-sm font-semibold">Bentuk area</p>
+              <div className="grid grid-cols-2 gap-2">
+                {SECTION_SHAPES.map(({ value, name }) => (
+                  <button key={value} type="button" aria-pressed={section.shape === value} onClick={() => state.updateSection(section.key, { shape: value })} className={`${ghostButton} justify-start px-2 aria-pressed:border-blaze aria-pressed:bg-blaze/10`}>
+                    <SectionShapeIcon shape={value} />{name}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {section.shape !== 'rect' && (
+              <div className="space-y-2 rounded-md bg-paper p-3">
+                <p className="text-xs text-ink/60">Kursi diisi otomatis mengikuti bentuk area. Atur lebar/tinggi dulu, lalu isi. Kursi lama di area ini akan diganti.</p>
+                <button type="button" className={`${ghostButton} w-full`} onClick={() => state.fillSection(section.key)}>
+                  <Grid2x2Plus aria-hidden="true" className="size-4" />Isi area dengan kursi
+                </button>
+              </div>
+            )}
+            {section.shape === 'rect' && <fieldset className="space-y-3 rounded-md bg-paper p-3">
               <legend className="sr-only">Tambah blok kursi</legend>
               <p className="text-sm font-semibold">Tambah blok kursi</p>
               <div className="grid grid-cols-2 gap-3">
@@ -377,7 +441,7 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
               <button type="button" className={`${ghostButton} w-full`} onClick={() => state.addSeatBlock(section.key, block.rows, block.cols)}>
                 <Grid2x2Plus aria-hidden="true" className="size-4" />Tambah {block.rows * block.cols || 0} kursi
               </button>
-            </fieldset>
+            </fieldset>}
             <div className="flex flex-wrap gap-2">
               <button type="button" className={ghostButton} onClick={() => state.selectSeats(draft.seats.filter((seat) => seat.sectionKey === section.key).map((seat) => seat.key))}>
                 <SquareDashedMousePointer aria-hidden="true" className="size-4" />Pilih kursi area
@@ -416,6 +480,7 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
               <li>Tambah area untuk tiap tribun atau zona.</li>
               <li>Pilih area, atur kelas tiket, lalu tambah blok kursi.</li>
               <li>Seret area atau kursi ke posisinya, lalu simpan denah.</li>
+              <li>Butuh kursi satu per satu? Pilih area lalu klik Tambah kursi, atau tanpa area untuk kursi lepas.</li>
             </ol>
             <p className="text-xs text-ink/55">{draft.sections.length} area, {draft.seats.length} kursi.</p>
           </>
@@ -455,7 +520,7 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           : !isText && <Rect x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} cornerRadius={item.type === 'stage' ? 4 : 10} fill={item.color} opacity={item.type === 'standing' ? 0.85 : 1} />}
         {isText && <Rect x={-item.width / 2} y={-item.height / 2} width={item.width} height={item.height} fill={color.white} opacity={0.01} />}
         {item.label && (
-          <Text x={-item.width / 2} y={-item.height / 2} width={item.type === 'curve' ? curveThickness(item.width, item.height) : item.width} height={item.height} align="center" verticalAlign="middle" text={item.label} fontSize={item.type === 'stage' ? 26 : 16} fontStyle="bold" fill={textColor} listening={false} />
+          <Text x={item.type === 'curve' ? -item.width / 2 + curveThickness(item.width, item.height) / 2 : 0} y={0} offsetX={(item.type === 'curve' ? curveThickness(item.width, item.height) : item.width) / 2} offsetY={item.height / 2} rotation={labelFlip(item.rotation)} width={item.type === 'curve' ? curveThickness(item.width, item.height) : item.width} height={item.height} align="center" verticalAlign="middle" text={item.label} fontSize={item.type === 'stage' ? 26 : 16} fontStyle="bold" fill={textColor} listening={false} />
         )}
       </Group>
     );
@@ -502,5 +567,46 @@ function ShapeIcon({ type }: { type: SeatShapeType }) {
           : type === 'text' ? <text x="12" y="17" textAnchor="middle" fontSize="15" fontWeight="700" fill={fill}>T</text>
             : <rect x="2" y="6" width="20" height="12" rx="3" fill={fill} stroke="#09090B" strokeOpacity={0.15} />}
     </svg>
+  );
+}
+
+function SectionShapeIcon({ shape }: { shape: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 shrink-0">
+      {shape === 'rect' && <rect x="3" y="5" width="18" height="14" rx="2" className="fill-ink/15 stroke-ink" />}
+      {shape === 'circle' && <circle cx="12" cy="12" r="9" className="fill-ink/15 stroke-ink" />}
+      {shape.startsWith('curve') && <path d={curvePath(12, 22)} transform={shape === 'curve' ? 'translate(6 1)' : 'translate(18 1) scale(-1 1)'} className="fill-ink/15 stroke-ink" />}
+    </svg>
+  );
+}
+
+/** Kolom angka yang boleh kosong/kecil saat diketik; nilai < min baru dijepit saat kolom ditinggalkan. */
+function SizeInput({ id, min, value, onCommit }: { id: string; min: number; value: number; onCommit: (value: number) => void }) {
+  const [text, setText] = useState(String(Math.round(value)));
+  const [synced, setSynced] = useState(value);
+  // Ikuti perubahan dari kanvas (tarik/ubah ukuran).
+  if (synced !== value) {
+    setSynced(value);
+    setText(String(Math.round(value)));
+  }
+  return (
+    <input
+      id={id}
+      type="number"
+      inputMode="numeric"
+      min={min}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        const next = Number(e.target.value);
+        if (e.target.value !== '' && next >= min) onCommit(next);
+      }}
+      onBlur={() => {
+        const next = Math.max(min, Number(text) || 0);
+        setText(String(next));
+        if (next !== value) onCommit(next);
+      }}
+      className={organizerInput}
+    />
   );
 }

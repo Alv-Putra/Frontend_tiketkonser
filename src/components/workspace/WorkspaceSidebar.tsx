@@ -50,7 +50,6 @@ export default function WorkspaceSidebar() {
       { label: 'Event saya', href: '/organizer/concerts', icon: CalendarDays },
       { label: 'Venue & denah kursi', href: '/organizer/seat-map', icon: Map },
       { label: 'Kelas tiket', href: '/organizer/categories', icon: Ticket },
-      { label: 'Peserta', href: '/organizer/attendees', icon: Users, soon: true },
       { label: 'Check-in', href: '/organizer/checkin', icon: ScanLine },
     ] },
     { title: 'Bisnis', items: [

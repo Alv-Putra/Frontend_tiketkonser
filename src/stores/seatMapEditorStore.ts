@@ -2,12 +2,16 @@ import { createStore } from 'zustand/vanilla';
 import { ApiError, fieldErrorsFrom } from '@/lib/api';
 import {
   clampRect,
+  createSeat,
   createSection,
   createShape,
   duplicateShape,
+  fillSectionSeats,
   fitSectionToSeats,
   generateSeatBlock,
   moveSection,
+  rotateSection,
+  duplicateSection as copySection,
   toDraft,
   toPayload,
   type DraftSection,
@@ -33,10 +37,14 @@ export interface SeatMapEditorState {
   setCanvasSize: (width: number, height: number) => void;
   replaceDraft: (draft: SeatMapDraft) => void;
   addSection: (at: { x: number; y: number }) => void;
-  updateSection: (key: string, patch: Partial<Pick<DraftSection, 'label' | 'ticket_type_id' | 'width' | 'height'>>) => void;
+  updateSection: (key: string, patch: Partial<Pick<DraftSection, 'label' | 'ticket_type_id' | 'x' | 'y' | 'width' | 'height' | 'shape'>>) => void;
   moveSection: (key: string, x: number, y: number) => void;
+  rotateSection: (key: string, rotation: number) => void;
+  duplicateSection: (key: string) => void;
   deleteSection: (key: string) => void;
   addSeatBlock: (sectionKey: string, rows: number, cols: number) => void;
+  fillSection: (sectionKey: string) => void;
+  addSeat: (sectionKey: string | null, at: { x: number; y: number }) => void;
   moveSeat: (key: string, x: number, y: number) => void;
   selectSection: (key: string | null) => void;
   selectSeats: (keys: string[], additive?: boolean) => void;
@@ -134,6 +142,17 @@ export function createSeatMapEditorStore(eventId: string) {
         edit((draft) => moveSection(draft, key, x, y));
       },
 
+      rotateSection(key, rotation) {
+        edit((draft) => rotateSection(draft, key, rotation));
+      },
+
+      duplicateSection(key) {
+        const result = copySection(get().draft, key);
+        if (!result.key) return;
+        edit(() => result.draft);
+        set({ selectedSection: result.key, selectedSeats: [], selectedShape: null });
+      },
+
       deleteSection(key) {
         edit((draft) => ({
           ...draft,
@@ -151,6 +170,20 @@ export function createSeatMapEditorStore(eventId: string) {
           const sections = draft.sections.map((item) => (item.key === sectionKey ? clampRect(fitSectionToSeats(item, seats), draft) : item));
           return { ...draft, sections, seats };
         });
+      },
+
+      // Kursi lama area diganti; kursi baru mengikuti bentuk area.
+      fillSection(sectionKey) {
+        const section = get().draft.sections.find((item) => item.key === sectionKey);
+        if (!section) return;
+        edit((draft) => ({ ...draft, seats: [...draft.seats.filter((seat) => seat.sectionKey !== sectionKey), ...fillSectionSeats(section)] }));
+      },
+
+      addSeat(sectionKey, at) {
+        const seat = createSeat(get().draft, sectionKey, at);
+        edit((draft) => ({ ...draft, seats: [...draft.seats, seat] }));
+        // Area tetap terpilih agar klik berikutnya terus menambah kursi di area yang sama.
+        set({ selectedSeats: sectionKey ? [] : [seat.key], selectedShape: null });
       },
 
       moveSeat(key, x, y) {

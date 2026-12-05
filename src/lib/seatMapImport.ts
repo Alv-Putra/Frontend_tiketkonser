@@ -120,6 +120,8 @@ export function imageToDraft(image: PixelImage): SeatMapDraft {
       key,
       label: `Area ${index + 1}`,
       ticket_type_id: null,
+      shape: 'rect',
+      rotation: 0,
       x,
       y,
       width: px(Math.max(...group.map((blob) => blob.maxX)) + 1) + PADDING - x,

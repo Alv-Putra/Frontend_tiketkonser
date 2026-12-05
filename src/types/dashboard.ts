@@ -177,8 +177,12 @@ export interface SeatSection {
   y: number;
   width: number;
   height: number;
+  shape?: SectionShape;
+  rotation?: number;
   sort_order: number;
 }
+
+export type SectionShape = 'rect' | 'circle' | 'curve' | 'curve-flip';
 
 export interface Seat {
   id: string;
@@ -230,7 +234,7 @@ export interface SeatMap {
 export interface SeatMapPayload {
   width: number;
   height: number;
-  sections: { label: string; ticket_type_id?: string; x: number; y: number; width: number; height: number; sort_order: number }[];
+  sections: { label: string; ticket_type_id?: string; x: number; y: number; width: number; height: number; shape: SectionShape; rotation: number; sort_order: number }[];
   seats: {
     label: string;
     section_label?: string;

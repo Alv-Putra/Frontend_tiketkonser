@@ -219,7 +219,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
         <div className="flex flex-wrap justify-end gap-3 border-t border-ink/10 pt-4">
           <button type="button" onClick={onClose} disabled={submitting} className={ghostButton}>Batal</button>
           <button type="submit" disabled={submitting} className={primaryButton}>
-            {saving && !external ? 'Mengunggah berkas…' : submitting ? 'Menyimpan…' : event ? 'Simpan perubahan' : 'Buat & lanjut ke denah'}
+            {saving && !external ? 'Mengunggah berkas…' : submitting ? 'Menyimpan…' : event ? 'Simpan perubahan' : 'Buat & lanjut ke tiket'}
           </button>
         </div>
       </form>

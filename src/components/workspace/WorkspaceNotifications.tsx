@@ -5,6 +5,7 @@ import { AnimatePresence, m, useReducedMotion } from 'framer-motion';
 import { Bell } from 'lucide-react';
 import MotionProvider from '@/components/landing/MotionProvider';
 import { useDashboardData } from '@/hooks/useDashboardData';
+import { useSocketEvents } from '@/hooks/useSocketEvents';
 import { fetchWorkspaceNotifications } from '@/services/dashboardService';
 import { useThemeStore } from '@/stores/themeStore';
 import { ease, RefreshButton } from './DashboardKit';
@@ -39,6 +40,8 @@ function NotificationList({ isDark }: { isDark: boolean }) {
 
 function NotificationsPopover() {
   const [open, setOpen] = useState(false);
+  const [fresh, setFresh] = useState(false);
+  useSocketEvents({ 'notification:new': () => setFresh(true) });
   const id = useId();
   const button = useRef<HTMLButtonElement>(null);
   const reduced = useReducedMotion();
@@ -55,8 +58,9 @@ function NotificationsPopover() {
         }
       }}
     >
-      <button ref={button} type="button" aria-expanded={open} aria-controls={id} aria-label="Notifikasi" onClick={() => setOpen(!open)} className="grid size-11 place-items-center rounded-md border border-ink/10 bg-white text-ink transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
+      <button ref={button} type="button" aria-expanded={open} aria-controls={id} aria-label={fresh ? 'Notifikasi, ada yang baru' : 'Notifikasi'} onClick={() => { setOpen(!open); setFresh(false); }} className="relative grid size-11 place-items-center rounded-md border border-ink/10 bg-white text-ink transition-colors hover:border-ink/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze">
         <Bell aria-hidden="true" strokeWidth={1.5} className="size-4" />
+        {fresh && <span aria-hidden="true" className="absolute right-2.5 top-2.5 size-2 rounded-full bg-blaze" />}
       </button>
       <div id={id}>
         <AnimatePresence>

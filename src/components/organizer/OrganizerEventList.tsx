@@ -48,7 +48,7 @@ export default function OrganizerEventList() {
   useEffect(() => { void loadEvents(); }, [loadEvents]);
   const live = useEventStatusStream(() => { void loadEvents(page); }, events.map(({ id }) => id));
 
-  // Langkah kedua pembuatan event: susun denah kursi selagi masih draf.
+  // Langkah berikutnya: kelas tiket, lalu denah, baru diajukan ke admin.
   async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][]) {
     const created = await createEvent(data);
     if (!created) return;
@@ -62,7 +62,7 @@ export default function OrganizerEventList() {
       setDocuments(created);
       return;
     }
-    router.push(`/organizer/seat-map?event=${encodeURIComponent(created.id)}`);
+    router.push(`/organizer/categories?event=${encodeURIComponent(created.id)}`);
   }
 
   function openForm(value: 'create' | OrganizerDashboardEvent) {
