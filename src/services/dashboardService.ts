@@ -1,5 +1,7 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import type {
+  OrganizerVoucher,
+  VoucherCreateInput,
   AdminDashboardData,
   AdminEvent,
   AdminEventList,
@@ -119,6 +121,22 @@ export function fetchAdminCharts(params?: DashboardChartQuery): Promise<Dashboar
 export function fetchOrganizerFinance(range: { start_date?: string; end_date?: string } = {}): Promise<OrganizerFinance> {
   const query = new URLSearchParams(Object.entries(range).filter(([, value]) => value) as [string, string][]);
   return apiFetch(`/api/v1/organizer/finance${query.size ? `?${query}` : ''}`);
+}
+
+export function fetchOrganizerVouchers(): Promise<OrganizerVoucher[]> {
+  return apiFetch('/api/v1/organizer/vouchers');
+}
+
+export function createOrganizerVoucher(data: VoucherCreateInput): Promise<OrganizerVoucher> {
+  return apiFetch('/api/v1/organizer/vouchers', { method: 'POST', body: data });
+}
+
+export function setOrganizerVoucherActive(id: string, isActive: boolean): Promise<OrganizerVoucher> {
+  return apiFetch(`/api/v1/organizer/vouchers/${encodeURIComponent(id)}`, { method: 'PATCH', body: { is_active: isActive } });
+}
+
+export function deleteOrganizerVoucher(id: string): Promise<void> {
+  return apiFetch(`/api/v1/organizer/vouchers/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function fetchOrganizerCharts(params?: OrganizerChartQuery): Promise<OrganizerChartData> {

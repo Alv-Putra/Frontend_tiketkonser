@@ -24,6 +24,10 @@ import {
   markNotificationRead,
   fetchOrganizerCharts,
   fetchOrganizerFinance,
+  fetchOrganizerVouchers,
+  createOrganizerVoucher,
+  setOrganizerVoucherActive,
+  deleteOrganizerVoucher,
   fetchOrganizerDashboardEvents,
   fetchOrganizerDashboardSales,
   fetchOrganizerEventDetail,
@@ -193,4 +197,16 @@ test('fetchOrganizerFinance mengirim rentang tanggal hanya bila ada', async () =
   await fetchOrganizerFinance({ start_date: '2026-11-06', end_date: '' });
   expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/finance');
   expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/organizer/finance?start_date=2026-11-06');
+});
+
+test('voucher organizer memakai endpoint /organizer/vouchers', async () => {
+  jest.mocked(apiFetch).mockClear().mockResolvedValue({});
+  await fetchOrganizerVouchers();
+  await createOrganizerVoucher({ event_id: '3', code: 'HEMAT', discount_type: 'fixed', discount_value: 5000 });
+  await setOrganizerVoucherActive('5', false);
+  await deleteOrganizerVoucher('5');
+  expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/vouchers');
+  expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/organizer/vouchers', { method: 'POST', body: { event_id: '3', code: 'HEMAT', discount_type: 'fixed', discount_value: 5000 } });
+  expect(apiFetch).toHaveBeenNthCalledWith(3, '/api/v1/organizer/vouchers/5', { method: 'PATCH', body: { is_active: false } });
+  expect(apiFetch).toHaveBeenNthCalledWith(4, '/api/v1/organizer/vouchers/5', { method: 'DELETE' });
 });

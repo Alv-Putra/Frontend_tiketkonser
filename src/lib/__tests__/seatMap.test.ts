@@ -1,4 +1,4 @@
-import { sectionAt, createSeat, duplicateSection, rotateSection, insideShape, fillSectionSeats, labelFlip,
+import { sectionAt, rotatePoint, nextSeatLabel, SECTION_SHAPES, createSeat, duplicateSection, rotateSection, insideShape, fillSectionSeats, labelFlip,
   COLOR_SWATCHES,
   DEFAULT_MAP_SIZE,
   SHAPE_PRESETS,
@@ -258,4 +258,18 @@ test('sectionAt memperhitungkan bentuk, putaran, dan area teratas', () => {
   expect(sectionAt([box], { x: 100, y: 130 })).toBeNull();
   // Lubang lengkung bukan bagian area.
   expect(sectionAt([{ ...box, width: 160, height: 420, shape: 'curve' }], { x: 150, y: 210 })).toBeNull();
+});
+
+test('rotatePoint, SECTION_SHAPES, nextSeatLabel tanpa label baris, rotateSection dengan area lain', () => {
+  const p = rotatePoint({ x: 10, y: 0 }, 0, 0, 90);
+  expect(p.x).toBeCloseTo(0);
+  expect(p.y).toBeCloseTo(10);
+  expect(SECTION_SHAPES.map(({ value }) => value)).toEqual(['rect', 'circle', 'curve', 'curve-flip']);
+  const seat = { key: 'k', x: 0, y: 0, width: 20, height: 20, sectionKey: 's', row_label: null, seat_number: null } as never;
+  expect(nextSeatLabel([seat], 's')).toMatchObject({ row: 'A', number: 1 });
+  expect(nextSeatLabel([{ ...(seat as object), row_label: 'B' } as never], 's')).toMatchObject({ row: 'B', number: 1 });
+  const section = { key: 's', x: 0, y: 0, width: 100, height: 100, rotation: 0, shape: 'rect' } as never;
+  const other = { key: 'o', x: 200, y: 0, width: 50, height: 50, rotation: 0, shape: 'rect' } as never;
+  const draft = { width: 1000, height: 1000, sections: [section, other], seats: [], shapes: [] } as never;
+  expect(rotateSection(draft, 's', 90).sections[1]).toBe(other);
 });

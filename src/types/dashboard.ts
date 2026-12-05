@@ -338,3 +338,31 @@ export interface OrganizerFinance {
     paid_at: string;
   }[];
 }
+
+/** GET /organizer/vouchers: voucher milik event organizer; angka Decimal dikirim backend sebagai string. */
+export interface OrganizerVoucher {
+  id: string;
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: string | number;
+  max_discount: string | number | null;
+  quota: number | null;
+  start_at: string | null;
+  end_at: string | null;
+  is_active: boolean;
+  used: number;
+  event: { id: string; title: string };
+  ticketType: { id: string; name: string } | null;
+}
+
+export interface VoucherCreateInput {
+  event_id: string;
+  ticket_type_id?: string;
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: number;
+  max_discount?: number;
+  quota?: number;
+  start_at?: string;
+  end_at?: string;
+}
