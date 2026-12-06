@@ -245,7 +245,7 @@
   color: #FFFFFF;
 }
 
-[data-workspace-theme="dark"] header {
+[data-workspace-theme="dark"] #workspace-topbar {
   background-color: rgba(9, 9, 11, 0.85) !important;
   border-color: var(--color-line) !important;
   color: #FFFFFF !important;
@@ -327,36 +327,36 @@
   color: var(--color-ink);
 }
 
-[data-workspace-theme="light"] header {
+[data-workspace-theme="light"] #workspace-topbar {
   background-color: rgba(255, 255, 255, 0.92) !important;
   border-color: rgba(9, 9, 11, 0.1) !important;
   color: var(--color-ink) !important;
 }
 
-[data-workspace-theme="light"] header .text-white {
+[data-workspace-theme="light"] #workspace-topbar .text-white {
   color: var(--color-ink) !important;
 }
 
-[data-workspace-theme="light"] header input[type="search"] {
+[data-workspace-theme="light"] #workspace-topbar input[type="search"] {
   background-color: var(--color-paper) !important;
   border-color: rgba(9, 9, 11, 0.1) !important;
   color: var(--color-ink) !important;
 }
 
-[data-workspace-theme="light"] header button:not(.bg-blaze),
-[data-workspace-theme="light"] header #workspace-profile {
+[data-workspace-theme="light"] #workspace-topbar button:not(.bg-blaze),
+[data-workspace-theme="light"] #workspace-topbar #workspace-profile {
   background-color: #FFFFFF !important;
   border-color: rgba(9, 9, 11, 0.1) !important;
   color: var(--color-ink) !important;
 }
 
-[data-workspace-theme="light"] header #workspace-profile a,
-[data-workspace-theme="light"] header #workspace-profile button {
+[data-workspace-theme="light"] #workspace-topbar #workspace-profile a,
+[data-workspace-theme="light"] #workspace-topbar #workspace-profile button {
   color: var(--color-ink) !important;
 }
 
-[data-workspace-theme="light"] header #workspace-profile a:hover,
-[data-workspace-theme="light"] header #workspace-profile button:hover {
+[data-workspace-theme="light"] #workspace-topbar #workspace-profile a:hover,
+[data-workspace-theme="light"] #workspace-topbar #workspace-profile button:hover {
   background-color: rgba(9, 9, 11, 0.05) !important;
 }
 

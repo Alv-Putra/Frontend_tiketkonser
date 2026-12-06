@@ -31,7 +31,7 @@ export default function WorkspaceTopBar() {
   };
 
   return (
-    <header className={`relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b px-4 lg:px-8 transition-colors duration-200 ${
+    <header id="workspace-topbar" className={`relative z-30 flex h-16 shrink-0 items-center justify-between gap-3 border-b px-4 lg:px-8 transition-colors duration-200 ${
       isDark
         ? 'border-line bg-ink/80 backdrop-blur-sm text-white'
         : 'border-ink/10 bg-white/90 backdrop-blur-sm text-ink'

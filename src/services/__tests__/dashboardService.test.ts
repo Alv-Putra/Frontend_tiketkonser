@@ -25,6 +25,11 @@ import {
   fetchOrganizerCharts,
   fetchOrganizerFinance,
   fetchOrganizerVouchers,
+  fetchOrganizerTeam,
+  addOrganizerMember,
+  setOrganizerMemberRole,
+  removeOrganizerMember,
+  resetOrganizerMemberPassword,
   createOrganizerVoucher,
   setOrganizerVoucherActive,
   deleteOrganizerVoucher,
@@ -209,4 +214,18 @@ test('voucher organizer memakai endpoint /organizer/vouchers', async () => {
   expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/organizer/vouchers', { method: 'POST', body: { event_id: '3', code: 'HEMAT', discount_type: 'fixed', discount_value: 5000 } });
   expect(apiFetch).toHaveBeenNthCalledWith(3, '/api/v1/organizer/vouchers/5', { method: 'PATCH', body: { is_active: false } });
   expect(apiFetch).toHaveBeenNthCalledWith(4, '/api/v1/organizer/vouchers/5', { method: 'DELETE' });
+});
+
+test('tim organizer memakai endpoint /organizer/team', async () => {
+  jest.mocked(apiFetch).mockClear().mockResolvedValue({});
+  await fetchOrganizerTeam();
+  await addOrganizerMember({ email: 'a@x.id', full_name: 'A', role: 'marketing' });
+  await setOrganizerMemberRole('3', 'documentation');
+  await removeOrganizerMember('3');
+  await resetOrganizerMemberPassword('3');
+  expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/team');
+  expect(apiFetch).toHaveBeenNthCalledWith(2, '/api/v1/organizer/team', { method: 'POST', body: { email: 'a@x.id', full_name: 'A', role: 'marketing' } });
+  expect(apiFetch).toHaveBeenNthCalledWith(3, '/api/v1/organizer/team/3', { method: 'PATCH', body: { role: 'documentation' } });
+  expect(apiFetch).toHaveBeenNthCalledWith(4, '/api/v1/organizer/team/3', { method: 'DELETE' });
+  expect(apiFetch).toHaveBeenNthCalledWith(5, '/api/v1/organizer/team/3/reset-password', { method: 'POST' });
 });

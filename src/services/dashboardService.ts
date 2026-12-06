@@ -1,5 +1,8 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import type {
+  OrganizerTeam,
+  TeamMemberInput,
+  TeamRole,
   OrganizerVoucher,
   VoucherCreateInput,
   AdminDashboardData,
@@ -137,6 +140,26 @@ export function setOrganizerVoucherActive(id: string, isActive: boolean): Promis
 
 export function deleteOrganizerVoucher(id: string): Promise<void> {
   return apiFetch(`/api/v1/organizer/vouchers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function fetchOrganizerTeam(): Promise<OrganizerTeam> {
+  return apiFetch('/api/v1/organizer/team');
+}
+
+export function addOrganizerMember(data: TeamMemberInput): Promise<{ email: string; temporary_password: string }> {
+  return apiFetch('/api/v1/organizer/team', { method: 'POST', body: data });
+}
+
+export function setOrganizerMemberRole(id: string, role: TeamRole): Promise<unknown> {
+  return apiFetch(`/api/v1/organizer/team/${encodeURIComponent(id)}`, { method: 'PATCH', body: { role } });
+}
+
+export function resetOrganizerMemberPassword(id: string): Promise<{ temporary_password: string }> {
+  return apiFetch(`/api/v1/organizer/team/${encodeURIComponent(id)}/reset-password`, { method: 'POST' });
+}
+
+export function removeOrganizerMember(id: string): Promise<void> {
+  return apiFetch(`/api/v1/organizer/team/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 export function fetchOrganizerCharts(params?: OrganizerChartQuery): Promise<OrganizerChartData> {

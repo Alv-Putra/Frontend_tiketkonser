@@ -366,3 +366,21 @@ export interface VoucherCreateInput {
   start_at?: string;
   end_at?: string;
 }
+
+export type TeamRole =
+  | 'project_manager' | 'show_director' | 'finance_admin' | 'creative' | 'marketing'
+  | 'front_of_house' | 'security'
+  | 'stage_manager' | 'technical_crew' | 'production_crew' | 'liaison_officer' | 'logistics' | 'documentation';
+
+/** GET /organizer/team: `me` = peran pengguna saat ini (owner bila pemilik). */
+export interface OrganizerTeam {
+  me: 'owner' | TeamRole | null;
+  owner: { email: string; full_name: string | null } | null;
+  members: { id: string; role: TeamRole; created_at: string; email: string; full_name: string | null }[];
+}
+
+export interface TeamMemberInput {
+  email: string;
+  full_name: string;
+  role: TeamRole;
+}

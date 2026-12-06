@@ -58,8 +58,7 @@ export default function WorkspaceSidebar() {
       { label: 'Promosi', href: '/organizer/promotions', icon: TicketPercent },
     ] },
     { title: 'Organisasi', items: [
-      { label: 'Tim', href: '/organizer/team', icon: UsersRound, soon: true },
-      { label: 'Peran & izin', href: '/organizer/roles', icon: ShieldCheck, soon: true },
+      { label: 'Tim', href: '/organizer/team', icon: UsersRound },
       { label: 'Pengaturan', href: '/organizer/settings', icon: Settings },
     ] },
   ] : [
