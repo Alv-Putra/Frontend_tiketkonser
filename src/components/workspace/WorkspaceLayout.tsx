@@ -28,7 +28,7 @@ export default function WorkspaceLayout({ children }: { children: React.ReactNod
       <WorkspaceSidebar />
       <div className="flex h-full min-w-0 flex-1 flex-col">
         <WorkspaceTopBar />
-        <main id="workspace-content" tabIndex={-1} className={`flex-1 overflow-y-auto px-4 py-6 lg:px-8 transition-colors duration-200 ${
+        <main id="workspace-content" tabIndex={-1} className={`relative flex-1 overflow-y-auto px-4 py-6 lg:px-8 transition-colors duration-200 ${
           workspaceTheme === 'dark' ? 'bg-ink' : 'bg-[#F4F4F6]'
         }`}>
           <div className="mx-auto max-w-7xl space-y-6">
