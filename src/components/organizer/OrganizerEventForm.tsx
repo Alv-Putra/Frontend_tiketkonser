@@ -1,7 +1,7 @@
 'use client';
 
 import { useId, useState, type FormEvent } from 'react';
-import { CalendarDays, FileCheck2, FileText, Image as ImageIcon, MapPin, X } from 'lucide-react';
+import { CalendarDays, FileCheck2, FileText, Image as ImageIcon, Map, MapPin, X } from 'lucide-react';
 import { DashboardNotice, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { fieldErrorsFrom } from '@/lib/api';
@@ -17,7 +17,7 @@ interface Props {
   event?: OrganizerEventDetail;
   submitting: boolean;
   onClose: () => void;
-  onSubmit: (data: Partial<EventCreateInput>, documents: [EventDocumentType, File][]) => Promise<void>;
+  onSubmit: (data: Partial<EventCreateInput>, documents: [EventDocumentType, File][], seatMapImage?: File) => Promise<void>;
 }
 
 const documentTypes = Object.keys(eventDocumentLabels) as EventDocumentType[];
@@ -52,6 +52,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
     const documents = documentTypes
       .map((type) => [type, fd.get(`doc_${type}`)] as const)
       .filter((entry): entry is [EventDocumentType, File] => entry[1] instanceof File && entry[1].size > 0);
+    const seatMap = fd.get('seatmap_image');
     setError(null);
     setSaving(true);
 
@@ -72,7 +73,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
         end_at: date('end_at', event?.end_at)!,
         sales_start_at: date('sales_start_at', event?.sales_start_at),
         sales_end_at: date('sales_end_at', event?.sales_end_at),
-      }, documents);
+      }, documents, seatMap instanceof File && seatMap.size > 0 ? seatMap : undefined);
       onClose();
     } catch (err) {
       setError(err ?? new Error('Gagal menyimpan event. Coba lagi.'));
@@ -212,6 +213,24 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
                 </li>
               ))}
             </ul>
+          </fieldset>
+        )}
+
+        {!event && (
+          <fieldset disabled={submitting} className="min-w-0">
+            <legend className="mb-1 inline-flex items-center gap-2 text-sm font-bold">
+              <Map className="size-4 text-blaze" aria-hidden="true" /> Denah kursi
+            </legend>
+            <label htmlFor={`${uid}-seatmap_image`} className="mb-3 block text-xs text-ink/60">
+              Opsional. Sudah punya gambar denah? Unggah di sini, format apa pun otomatis kami ubah ke JPEG. Gambarnya disimpan sebagai denah event, jadi tidak perlu menyusun denah lagi.
+            </label>
+            <input
+              id={`${uid}-seatmap_image`}
+              name="seatmap_image"
+              type="file"
+              accept="image/*"
+              className="block w-full min-w-0 cursor-pointer text-xs text-ink/70 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-ink/15 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink hover:file:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze"
+            />
           </fieldset>
         )}
 

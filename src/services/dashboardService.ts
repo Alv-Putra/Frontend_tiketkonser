@@ -261,7 +261,7 @@ export function fetchOrganizerEventDocuments(eventId: string): Promise<EventDocu
   return apiFetch(`/api/v1/organizer/event/${encodeURIComponent(eventId)}/documents`);
 }
 
-export function uploadOrganizerEventDocument(eventId: string, type: EventDocumentType, file: File): Promise<EventDocument> {
+export function uploadOrganizerEventDocument(eventId: string, type: EventDocumentType | 'seat_map', file: File): Promise<EventDocument> {
   const body = new FormData();
   body.append('file', file);
   return apiFetch(`/api/v1/organizer/event/${encodeURIComponent(eventId)}/documents/${type}`, { method: 'PUT', body });

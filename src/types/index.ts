@@ -26,6 +26,7 @@ export interface ActionResult<T = unknown> {
 
 export interface Festival {
   id: string | number;
+  seatMapImage?: string;
   title: string;
   artist?: string;
   venue?: string;

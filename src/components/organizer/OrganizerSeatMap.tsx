@@ -11,8 +11,9 @@ import { DashboardFrame, DashboardHeader, DashboardNotice, Panel, RefreshButton,
 import SeatMapViewer from '@/components/seatmap/SeatMapViewer';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import type { SeatMapDraft } from '@/lib/seatMap';
-import { findOrganizerSeatMap, fetchOrganizerTickets, submitOrganizerEvent } from '@/services/dashboardService';
+import { fetchOrganizerEventDocuments, findOrganizerSeatMap, fetchOrganizerTickets, submitOrganizerEvent, uploadOrganizerEventDocument } from '@/services/dashboardService';
 import OrganizerConfirmDialog from './OrganizerConfirmDialog';
+import { toJpeg } from './seatMapImage';
 import { readableDocumentError } from './OrganizerEventDocuments';
 import { createSeatMapEditorStore } from '@/stores/seatMapEditorStore';
 import type { OrganizerDashboardEvent, OrganizerTicket, SeatMap } from '@/types/dashboard';
@@ -138,6 +139,48 @@ function Swap({ id, children }: { id: string; children: React.ReactNode }) {
   );
 }
 
+/** Gambar denah yang diunggah organizer; cukup sebagai denah event tanpa menyusun kursi. */
+function SeatMapImage({ eventId, editable, onChange }: { eventId: string; editable: boolean; onChange?: (url: string | null) => void }) {
+  const { data, refresh } = useDashboardData(() => fetchOrganizerEventDocuments(eventId));
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const image = data?.find((doc) => doc.type === 'seat_map');
+  useEffect(() => { onChange?.(image?.url ?? null); }, [image?.url, onChange]);
+
+  async function upload(file: File) {
+    setUploading(true);
+    setError(null);
+    try {
+      await uploadOrganizerEventDocument(eventId, 'seat_map', await toJpeg(file));
+      refresh();
+    } catch (err) {
+      setError(err instanceof Error ? readableDocumentError(err.message) : 'Gambar denah gagal diunggah.');
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  if (!image && !editable) return null;
+  return (
+    <Panel>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm font-semibold">Gambar denah</p>
+        {editable && (
+          <label className="cursor-pointer text-xs font-semibold underline">
+            {uploading ? 'Mengunggah…' : image ? 'Ganti gambar' : 'Unggah gambar denah'}
+            <input type="file" accept="image/*" className="sr-only" disabled={uploading} onChange={(e) => { const file = e.target.files?.[0]; if (file) void upload(file); e.target.value = ''; }} />
+          </label>
+        )}
+      </div>
+      {image
+        // eslint-disable-next-line @next/next/no-img-element -- URL bertanda tangan Cloudinary, tidak perlu dioptimasi Next
+        ? <img src={image.url} alt="Gambar denah event" className="mt-3 max-h-[480px] w-full rounded-xl object-contain" />
+        : <p className="mt-2 text-xs text-ink/60">Punya denah jadi? Unggah gambarnya (otomatis diubah ke JPEG) dan tidak perlu menyusun denah di editor.</p>}
+      {error && <div className="mt-3"><DashboardNotice error>{error}</DashboardNotice></div>}
+    </Panel>
+  );
+}
+
 function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
   const [store] = useState(() => createSeatMapEditorStore(event.id));
   const state = useStore(store);
@@ -146,6 +189,8 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
   const [confirm, setConfirm] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [backdrop, setBackdrop] = useState<string | null>(null);
+  const hasImage = !!backdrop;
   const router = useRouter();
 
   async function submit() {
@@ -190,15 +235,16 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-ink/10 bg-white p-4">
         <p className="min-w-0 flex-1 basis-60 text-sm text-ink/70">
           {!tickets.data?.length ? 'Buat kelas tiket dulu sebelum mengajukan.'
-            : !draft.seats.length && !draft.shapes.length ? 'Susun denah dulu sebelum mengajukan.'
+            : !hasImage && !draft.seats.length && !draft.shapes.length ? 'Susun denah atau unggah gambar denah dulu sebelum mengajukan.'
               : state.dirty ? 'Simpan denah dulu sebelum mengajukan.'
                 : 'Denah tersimpan. Ajukan event ke admin untuk direview (maks. 3×24 jam).'}
         </p>
-        <button type="button" className={primaryButton} disabled={!tickets.data?.length || (!draft.seats.length && !draft.shapes.length) || state.dirty} onClick={() => setConfirm(true)}>
+        <button type="button" className={primaryButton} disabled={!tickets.data?.length || (!hasImage && !draft.seats.length && !draft.shapes.length) || state.dirty} onClick={() => setConfirm(true)}>
           <SendHorizontal aria-hidden="true" className="size-4" />Ajukan ke admin
         </button>
       </div>
       {submitError && <DashboardNotice error>{submitError}</DashboardNotice>}
+      <SeatMapImage eventId={event.id} editable onChange={setBackdrop} />
       {confirm && (
         <OrganizerConfirmDialog
           title="Ajukan event?"
@@ -215,7 +261,7 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
       )}
       <Swap id={tab}>
         {tab === 'editor'
-          ? <OrganizerSeatMapEditor store={store} tickets={tickets.data ?? []} />
+          ? <OrganizerSeatMapEditor store={store} tickets={tickets.data ?? []} backdrop={backdrop} />
           : <Panel>{draft.seats.length || draft.shapes.length ? <SeatMapViewer map={draftToMap(draft, tickets.data ?? [])} title="Pratinjau denah" /> : <p className="text-sm text-ink/70">Belum ada kursi. Tambahkan area dan blok kursi di tab Editor.</p>}</Panel>}
       </Swap>
     </div>
@@ -246,6 +292,7 @@ function LockedSeatMap({ event }: { event: OrganizerDashboardEvent }) {
           <RefreshButton loading={false} refresh={refresh} />
         </div>
       )}
+      <SeatMapImage eventId={event.id} editable={false} />
       {status === 'ready' && !data && <DashboardNotice>Event ini tidak memakai denah kursi.</DashboardNotice>}
       {data && <Panel><SeatMapViewer map={data} live title={`Denah ${event.title}`} /></Panel>}
     </div>

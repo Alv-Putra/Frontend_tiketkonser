@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { Ellipse, Group, Layer, Line, Path, Rect, Stage, Text, Transformer } from 'react-konva';
+import { Ellipse, Group, Image as KonvaImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { useStore, type StoreApi } from 'zustand';
 import { Copy, FlipHorizontal2, Grid2x2Plus, ImageUp, Maximize2, Minus, Plus, RotateCw, Save, SquareDashedMousePointer, Trash2 } from 'lucide-react';
@@ -10,6 +10,7 @@ import ColorField from '@/components/ui/ColorField';
 import Select from '@/components/ui/Select';
 import { SECTION_SHAPES, SHAPE_PRESETS, curvePath, curveThickness, labelFlip, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
 import { imageToDraft } from '@/lib/seatMapImport';
+import { readPixels } from './seatMapImage';
 import type { SeatMapEditorState } from '@/stores/seatMapEditorStore';
 import type { OrganizerTicket, SeatShapeType } from '@/types/dashboard';
 import OrganizerConfirmDialog from './OrganizerConfirmDialog';
@@ -23,26 +24,9 @@ const color = {
 const GRID = 50;
 const MIN_SCALE = 0.1;
 const MAX_SCALE = 4;
-// Gambar diperkecil dulu agar deteksi tetap cepat di browser.
-const IMPORT_MAX_SIDE = 800;
-
-/** Baca piksel gambar; nearest-neighbor agar warna kursi tidak tercampur saat diperkecil. */
-async function readPixels(file: File) {
-  const bitmap = await createImageBitmap(file);
-  const ratio = Math.min(1, IMPORT_MAX_SIDE / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
-  canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
-  const context = canvas.getContext('2d')!;
-  context.imageSmoothingEnabled = false;
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  return context.getImageData(0, 0, canvas.width, canvas.height);
-}
-
 type View = { scale: number; x: number; y: number };
 
-export default function OrganizerSeatMapEditor({ store, tickets }: { store: StoreApi<SeatMapEditorState>; tickets: OrganizerTicket[] }) {
+export default function OrganizerSeatMapEditor({ store, tickets, backdrop }: { store: StoreApi<SeatMapEditorState>; tickets: OrganizerTicket[]; backdrop?: string | null }) {
   const state = useStore(store);
   const { draft, selectedSection, selectedSeats, selectedShape } = state;
   const shapeNodes = useRef(new Map<string, Konva.Group>());
@@ -57,6 +41,9 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
   const [imported, setImported] = useState<SeatMapDraft | null>(null);
   const [importing, setImporting] = useState(false);
   const [importNote, setImportNote] = useState<{ error: boolean; text: string } | null>(null);
+  const [loadedBackdrop, setLoadedBackdrop] = useState<{ src: string; image: HTMLImageElement } | null>(null);
+  const [backdropOpacity, setBackdropOpacity] = useState(50);
+  const backdropImage = backdrop && loadedBackdrop?.src === backdrop ? loadedBackdrop.image : null;
   const selected = useMemo(() => new Set(selectedSeats), [selectedSeats]);
   const section = draft.sections.find((item) => item.key === selectedSection);
   const shape = draft.shapes.find((item) => item.key === selectedShape);
@@ -89,6 +76,20 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
     sectionTransformer.current?.nodes(node ? [node] : []);
     sectionTransformer.current?.getLayer()?.batchDraw();
   }, [selectedSection, draft.sections]);
+
+  useEffect(() => {
+    if (!backdrop) return;
+    const image = new window.Image();
+    image.onload = () => setLoadedBackdrop({ src: backdrop, image });
+    image.src = backdrop;
+    return () => { image.onload = null; };
+  }, [backdrop]);
+
+  // Gambar latar dipaskan (contain) ke kanvas denah; hanya panduan menjiplak, tidak ikut disimpan.
+  const backdropFit = backdropImage && (() => {
+    const k = Math.min(draft.width / backdropImage.width, draft.height / backdropImage.height);
+    return { width: backdropImage.width * k, height: backdropImage.height * k, x: (draft.width - backdropImage.width * k) / 2, y: (draft.height - backdropImage.height * k) / 2 };
+  })();
 
   useEffect(() => {
     if (!state.dirty) return;
@@ -212,6 +213,21 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           <label htmlFor="seat-map-import" className={`${ghostButton} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blaze peer-disabled:opacity-55`}>
             <ImageUp aria-hidden="true" className="size-4" />{importing ? 'Membaca gambar…' : 'Impor dari gambar'}
           </label>
+          {backdropImage && (
+            <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink/70">
+              Latar gambar
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={10}
+                value={backdropOpacity}
+                onChange={(event) => setBackdropOpacity(Number(event.target.value))}
+                aria-valuetext={backdropOpacity ? `${backdropOpacity}%` : 'Disembunyikan'}
+                className="w-24 accent-blaze"
+              />
+            </label>
+          )}
           <span className="ml-auto text-xs text-ink/60" aria-live="polite">
             {state.saving ? 'Menyimpan…' : state.dirty ? 'Ada perubahan belum disimpan' : 'Semua perubahan tersimpan'}
           </span>
@@ -270,6 +286,7 @@ export default function OrganizerSeatMapEditor({ store, tickets }: { store: Stor
           >
             <Layer>
               <Rect name="canvas" width={draft.width} height={draft.height} fill={color.white} shadowColor={color.ink} shadowOpacity={0.08} shadowBlur={24} />
+              {backdropFit && backdropOpacity > 0 && <KonvaImage image={backdropImage} {...backdropFit} opacity={backdropOpacity / 100} listening={false} />}
               {gridLines.map((points) => <Line key={points.join()} points={points} stroke={color.grid} strokeWidth={1 / view.scale} listening={false} />)}
             </Layer>
             <Layer>

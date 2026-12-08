@@ -259,7 +259,7 @@ export interface SeatStatusDelta {
 export type EventDocumentType = 'cooperation_agreement' | 'venue_permit' | 'crowd_permit' | 'artist_confirmation' | 'liability_statement';
 
 export interface EventDocument {
-  type: EventDocumentType;
+  type: EventDocumentType | 'seat_map';
   original_name: string;
   mime_type: string;
   size: number;

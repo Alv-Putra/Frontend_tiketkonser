@@ -282,7 +282,7 @@ export default function ConcertDetailPage({ params }: { params: Promise<{ id: st
             {/* Tab 1: Kategori Tiket */}
             {activeTab === 'tickets' && (
               <div className="space-y-4">
-                <PublicSeatMap eventId={id} />
+                <PublicSeatMap eventId={id} image={liveConcert.seatMapImage} />
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-lg font-bold text-[#FFFFFF]">Daftar Kategori Tiket</h2>

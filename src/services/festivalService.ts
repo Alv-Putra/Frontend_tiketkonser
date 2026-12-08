@@ -42,6 +42,7 @@ export function transformBackendEventToFestival(event) {
     organizerId: event.organizer_id ? String(event.organizer_id) : undefined,
     description: event.description || event.summary || '',
     ticketTypes,
+    seatMapImage: event.seat_map_image || undefined,
     views: 0,
   };
 }

@@ -10,6 +10,7 @@ import MotionProvider from '@/components/landing/MotionProvider';
 import { createOrganizerEventStore } from '@/stores/organizerEventStore';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { useEventStatusStream } from '@/hooks/useEventStatusStream';
+import { toJpeg } from './seatMapImage';
 import OrganizerEventForm from './OrganizerEventForm';
 import type { OrganizerDashboardEvent } from '@/types/dashboard';
 import { fetchOrganizerEventDetail, uploadOrganizerEventDocument, type EventCreateInput } from '@/services/dashboardService';
@@ -49,10 +50,11 @@ export default function OrganizerEventList() {
   const live = useEventStatusStream(() => { void loadEvents(page); }, events.map(({ id }) => id));
 
   // Langkah berikutnya: kelas tiket, lalu denah, baru diajukan ke admin.
-  async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][]) {
+  async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][], seatMapImage?: File) {
     const created = await createEvent(data);
     if (!created) return;
     const failed: string[] = [];
+    if (seatMapImage) await toJpeg(seatMapImage).then((jpeg) => uploadOrganizerEventDocument(created.id, 'seat_map', jpeg)).catch(() => failed.push('denah'));
     for (const [type, file] of files) {
       await uploadOrganizerEventDocument(created.id, type, file).catch(() => failed.push(eventDocumentLabels[type].label));
     }
@@ -161,7 +163,7 @@ export default function OrganizerEventList() {
 
         {form === 'create' && (
           // Form tanpa event selalu mengirim data lengkap, termasuk venue.
-          <OrganizerEventForm submitting={submitting} onClose={() => setForm(null)} onSubmit={(data, files) => handleCreate(data as EventCreateInput, files)} />
+          <OrganizerEventForm submitting={submitting} onClose={() => setForm(null)} onSubmit={(data, files, seatMapImage) => handleCreate(data as EventCreateInput, files, seatMapImage)} />
         )}
         {form && form !== 'create' && (
           <EditEventForm

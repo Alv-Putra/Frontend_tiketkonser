@@ -38,14 +38,15 @@ type ChecklistItem = { label: string; note: string; done: boolean; action?: Reac
 function useReadiness(event: OrganizerDashboardEvent, detail: DetailState, onDocuments: () => void) {
   const documents = useDashboardData(() => fetchOrganizerEventDocuments(event.id));
   const seatMap = useDashboardData(() => findOrganizerSeatMap(event.id));
-  const docCount = documents.data?.length ?? 0;
+  const docCount = documents.data?.filter((doc) => doc.type !== 'seat_map').length ?? 0;
+  const seatImage = documents.data?.some((doc) => doc.type === 'seat_map');
   const ticketCount = detail.data?.ticketTypes.length ?? 0;
   const query = `?event=${encodeURIComponent(event.id)}`;
   const items: ChecklistItem[] = [
     { label: 'Detail event', note: 'Judul, venue, dan jadwal', done: true },
     { label: 'Berkas verifikasi', note: documents.status === 'error' ? 'Gagal dimuat' : `${docCount} dari ${DOCUMENT_TOTAL} berkas (opsional)`, done: true, action: <button type="button" onClick={onDocuments} className="text-xs font-semibold underline">Kelola</button> },
     { label: 'Kelas tiket', note: detail.status === 'error' ? 'Gagal dimuat' : `${ticketCount} kelas tiket`, done: ticketCount > 0, action: <Link href={`/organizer/categories${query}`} className="text-xs font-semibold underline">Atur</Link> },
-    { label: 'Denah kursi', note: seatMap.status === 'error' ? 'Gagal dimuat' : seatMap.data ? `${seatMap.data.seats.length} kursi` : 'Belum dibuat', done: !!seatMap.data, action: <Link href={`/organizer/seat-map${query}`} className="text-xs font-semibold underline">Buka</Link> },
+    { label: 'Denah kursi', note: seatMap.status === 'error' ? 'Gagal dimuat' : seatMap.data ? `${seatMap.data.seats.length} kursi` : seatImage ? 'Gambar denah' : 'Belum dibuat', done: !!seatMap.data || !!seatImage, action: <Link href={`/organizer/seat-map${query}`} className="text-xs font-semibold underline">Buka</Link> },
   ];
   return { items, ready: items.every((item) => item.done) };
 }
