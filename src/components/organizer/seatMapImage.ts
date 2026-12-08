@@ -1,3 +1,6 @@
+// Unggah gambar denah (form, halaman denah, latar editor) sementara dimatikan; organizer menyusun denah manual.
+export const SEAT_MAP_IMAGE_ENABLED = false;
+
 // Gambar diperkecil dulu agar deteksi tetap cepat di browser.
 const IMPORT_MAX_SIDE = 800;
 

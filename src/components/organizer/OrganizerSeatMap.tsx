@@ -13,7 +13,7 @@ import { useDashboardData } from '@/hooks/useDashboardData';
 import type { SeatMapDraft } from '@/lib/seatMap';
 import { fetchOrganizerEventDocuments, findOrganizerSeatMap, fetchOrganizerTickets, submitOrganizerEvent, uploadOrganizerEventDocument } from '@/services/dashboardService';
 import OrganizerConfirmDialog from './OrganizerConfirmDialog';
-import { toJpeg } from './seatMapImage';
+import { SEAT_MAP_IMAGE_ENABLED, toJpeg } from './seatMapImage';
 import { readableDocumentError } from './OrganizerEventDocuments';
 import { createSeatMapEditorStore } from '@/stores/seatMapEditorStore';
 import type { OrganizerDashboardEvent, OrganizerTicket, SeatMap } from '@/types/dashboard';
@@ -244,7 +244,7 @@ function SeatMapStudio({ event }: { event: OrganizerDashboardEvent }) {
         </button>
       </div>
       {submitError && <DashboardNotice error>{submitError}</DashboardNotice>}
-      <SeatMapImage eventId={event.id} editable onChange={setBackdrop} />
+      {SEAT_MAP_IMAGE_ENABLED && <SeatMapImage eventId={event.id} editable onChange={setBackdrop} />}
       {confirm && (
         <OrganizerConfirmDialog
           title="Ajukan event?"
@@ -292,7 +292,7 @@ function LockedSeatMap({ event }: { event: OrganizerDashboardEvent }) {
           <RefreshButton loading={false} refresh={refresh} />
         </div>
       )}
-      <SeatMapImage eventId={event.id} editable={false} />
+      {SEAT_MAP_IMAGE_ENABLED && <SeatMapImage eventId={event.id} editable={false} />}
       {status === 'ready' && !data && <DashboardNotice>Event ini tidak memakai denah kursi.</DashboardNotice>}
       {data && <Panel><SeatMapViewer map={data} live title={`Denah ${event.title}`} /></Panel>}
     </div>

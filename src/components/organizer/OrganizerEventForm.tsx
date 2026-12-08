@@ -11,6 +11,7 @@ import type { EventDocumentType, OrganizerEventDetail } from '@/types/dashboard'
 import OrganizerDialog from './OrganizerDialog';
 import OrganizerField, { organizerInput } from './OrganizerField';
 import { eventDocumentLabels } from './OrganizerEventDocuments';
+import { SEAT_MAP_IMAGE_ENABLED } from './seatMapImage';
 import Select from '@/components/ui/Select';
 
 interface Props {
@@ -216,7 +217,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
           </fieldset>
         )}
 
-        {!event && (
+        {!event && SEAT_MAP_IMAGE_ENABLED && (
           <fieldset disabled={submitting} className="min-w-0">
             <legend className="mb-1 inline-flex items-center gap-2 text-sm font-bold">
               <Map className="size-4 text-blaze" aria-hidden="true" /> Denah kursi

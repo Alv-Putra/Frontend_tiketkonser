@@ -4,16 +4,13 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { Ellipse, Group, Image as KonvaImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from 'react-konva';
 import type Konva from 'konva';
 import { useStore, type StoreApi } from 'zustand';
-import { Copy, FlipHorizontal2, Grid2x2Plus, ImageUp, Maximize2, Minus, Plus, RotateCw, Save, SquareDashedMousePointer, Trash2 } from 'lucide-react';
+import { Copy, FlipHorizontal2, Grid2x2Plus, Maximize2, Minus, Plus, RotateCw, Save, SquareDashedMousePointer, Trash2 } from 'lucide-react';
 import { DashboardNotice, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import ColorField from '@/components/ui/ColorField';
 import Select from '@/components/ui/Select';
-import { SECTION_SHAPES, SHAPE_PRESETS, curvePath, curveThickness, labelFlip, readableText, visible, type DraftShape, type Rect as Box, type SeatMapDraft } from '@/lib/seatMap';
-import { imageToDraft } from '@/lib/seatMapImport';
-import { readPixels } from './seatMapImage';
+import { SECTION_SHAPES, SHAPE_PRESETS, curvePath, curveThickness, labelFlip, readableText, visible, type DraftShape, type Rect as Box } from '@/lib/seatMap';
 import type { SeatMapEditorState } from '@/stores/seatMapEditorStore';
 import type { OrganizerTicket, SeatShapeType } from '@/types/dashboard';
-import OrganizerConfirmDialog from './OrganizerConfirmDialog';
 import OrganizerField, { organizerInput } from './OrganizerField';
 
 // Canvas tidak membaca CSS variable; nilai ini salinan token Tixo di globals.css.
@@ -38,9 +35,6 @@ export default function OrganizerSeatMapEditor({ store, tickets, backdrop }: { s
   // null = pas layar; dihitung saat render sehingga ikut ukuran wadah dan denah.
   const [manualView, setView] = useState<View | null>(null);
   const [block, setBlock] = useState({ rows: 4, cols: 10 });
-  const [imported, setImported] = useState<SeatMapDraft | null>(null);
-  const [importing, setImporting] = useState(false);
-  const [importNote, setImportNote] = useState<{ error: boolean; text: string } | null>(null);
   const [loadedBackdrop, setLoadedBackdrop] = useState<{ src: string; image: HTMLImageElement } | null>(null);
   const [backdropOpacity, setBackdropOpacity] = useState(50);
   const backdropImage = backdrop && loadedBackdrop?.src === backdrop ? loadedBackdrop.image : null;
@@ -157,33 +151,6 @@ export default function OrganizerSeatMapEditor({ store, tickets, backdrop }: { s
     }
   }
 
-  async function importImage(file: File | undefined) {
-    if (!file) return;
-    setImporting(true);
-    setImportNote(null);
-    try {
-      const result = imageToDraft(await readPixels(file));
-      if (!result.seats.length) {
-        setImportNote({ error: true, text: 'Tidak ada kursi yang terdeteksi. Pakai denah digital berwarna dengan latar polos, bukan foto.' });
-      } else if (draft.seats.length || draft.shapes.length) {
-        setImported(result);
-      } else {
-        applyImport(result);
-      }
-    } catch {
-      setImportNote({ error: true, text: 'Gambar tidak bisa dibaca. Pakai file PNG, JPG, atau WebP.' });
-    } finally {
-      setImporting(false);
-    }
-  }
-
-  function applyImport(result: SeatMapDraft) {
-    state.replaceDraft(result);
-    setImported(null);
-    fit();
-    setImportNote({ error: false, text: `Terdeteksi ${result.seats.length} kursi di ${result.sections.length} area dan ${result.shapes.length} elemen. Periksa, rapikan, lalu simpan.` });
-  }
-
   const center = () => ({ x: viewport.x + viewport.width / 2 - 180, y: viewport.y + viewport.height / 2 - 110 });
   const tool = 'grid size-10 cursor-pointer place-items-center rounded-sm border border-ink/10 bg-white text-ink hover:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze';
 
@@ -202,17 +169,6 @@ export default function OrganizerSeatMapEditor({ store, tickets, backdrop }: { s
             <button type="button" aria-label="Perbesar kanvas" className={tool} onClick={() => zoomBy(1.25)}><Plus aria-hidden="true" className="size-4" /></button>
             <button type="button" aria-label="Pas-kan denah ke layar" className={tool} onClick={fit}><Maximize2 aria-hidden="true" className="size-4" /></button>
           </div>
-          <input
-            id="seat-map-import"
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="peer sr-only"
-            disabled={importing}
-            onChange={(event) => { void importImage(event.target.files?.[0]); event.target.value = ''; }}
-          />
-          <label htmlFor="seat-map-import" className={`${ghostButton} peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-blaze peer-disabled:opacity-55`}>
-            <ImageUp aria-hidden="true" className="size-4" />{importing ? 'Membaca gambar…' : 'Impor dari gambar'}
-          </label>
           {backdropImage && (
             <label className="inline-flex items-center gap-2 text-xs font-semibold text-ink/70">
               Latar gambar
@@ -249,17 +205,6 @@ export default function OrganizerSeatMapEditor({ store, tickets, backdrop }: { s
             </button>
           ))}
         </div>
-        {importNote && <DashboardNotice error={importNote.error}>{importNote.text}</DashboardNotice>}
-        {imported && (
-          <OrganizerConfirmDialog
-            title="Ganti denah dengan hasil impor?"
-            description={`Terdeteksi ${imported.seats.length} kursi. Denah yang sedang dibuka akan diganti; perubahan baru tersimpan setelah kamu menekan Simpan denah.`}
-            action="Ganti"
-            busy={false}
-            onConfirm={() => applyImport(imported)}
-            onCancel={() => setImported(null)}
-          />
-        )}
         {state.error && <DashboardNotice error>{state.error}{Object.values(state.fieldErrors)[0] ? `: ${Object.values(state.fieldErrors)[0]}` : ''}</DashboardNotice>}
 
         <div

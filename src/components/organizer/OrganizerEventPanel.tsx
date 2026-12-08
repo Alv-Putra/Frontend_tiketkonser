@@ -12,6 +12,7 @@ import { eventDocumentLabels } from './OrganizerEventDocuments';
 import { statusConfig } from './OrganizerEventList';
 import { editableEvent } from './OrganizerEventRail';
 import { eventDate } from './OrganizerEventPicker';
+import { SEAT_MAP_IMAGE_ENABLED } from './seatMapImage';
 
 type DetailState = { data: OrganizerEventDetail | null; status: string };
 
@@ -39,7 +40,7 @@ function useReadiness(event: OrganizerDashboardEvent, detail: DetailState, onDoc
   const documents = useDashboardData(() => fetchOrganizerEventDocuments(event.id));
   const seatMap = useDashboardData(() => findOrganizerSeatMap(event.id));
   const docCount = documents.data?.filter((doc) => doc.type !== 'seat_map').length ?? 0;
-  const seatImage = documents.data?.some((doc) => doc.type === 'seat_map');
+  const seatImage = SEAT_MAP_IMAGE_ENABLED && documents.data?.some((doc) => doc.type === 'seat_map');
   const ticketCount = detail.data?.ticketTypes.length ?? 0;
   const query = `?event=${encodeURIComponent(event.id)}`;
   const items: ChecklistItem[] = [
