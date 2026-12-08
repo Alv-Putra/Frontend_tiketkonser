@@ -17,6 +17,7 @@ import {
   fetchOrganizerCities,
   fetchOrganizerEventDocuments,
   uploadOrganizerEventDocument,
+  uploadOrganizerEventImage,
   fetchOrganizerSeatMap,
   findOrganizerSeatMap,
   fetchPublicSeatMap,
@@ -167,6 +168,17 @@ test('memakai endpoint berkas verifikasi event organizer', async () => {
   expect(apiFetch).toHaveBeenNthCalledWith(1, '/api/v1/organizer/event/23/documents');
   const [path, options] = jest.mocked(apiFetch).mock.calls[1];
   expect(path).toBe('/api/v1/organizer/event/23/documents/venue_permit');
+  expect(options.method).toBe('PUT');
+  expect((options.body as FormData).get('file')).toBe(file);
+});
+
+test('mengunggah banner atau poster event organizer', async () => {
+  jest.mocked(apiFetch).mockReset().mockResolvedValue({ poster: 'https://img' });
+  const file = new File(['jpg'], 'poster.jpg', { type: 'image/jpeg' });
+
+  await expect(uploadOrganizerEventImage('23', 'poster', file)).resolves.toEqual({ poster: 'https://img' });
+  const [path, options] = jest.mocked(apiFetch).mock.calls[0];
+  expect(path).toBe('/api/v1/organizer/event/23/images/poster');
   expect(options.method).toBe('PUT');
   expect((options.body as FormData).get('file')).toBe(file);
 });

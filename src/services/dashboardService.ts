@@ -15,6 +15,7 @@ import type {
   EventDocument,
   EventCategoryOption,
   EventDocumentType,
+  EventImageKind,
   OrganizerChartData,
   OrganizerDashboardEvents,
   OrganizerDashboardSales,
@@ -265,6 +266,12 @@ export function uploadOrganizerEventDocument(eventId: string, type: EventDocumen
   const body = new FormData();
   body.append('file', file);
   return apiFetch(`/api/v1/organizer/event/${encodeURIComponent(eventId)}/documents/${type}`, { method: 'PUT', body });
+}
+
+export function uploadOrganizerEventImage(eventId: string, kind: EventImageKind, file: File): Promise<Partial<Record<EventImageKind, string>>> {
+  const body = new FormData();
+  body.append('file', file);
+  return apiFetch(`/api/v1/organizer/event/${encodeURIComponent(eventId)}/images/${kind}`, { method: 'PUT', body });
 }
 
 export function fetchOrganizerCategories(): Promise<EventCategoryOption[]> {

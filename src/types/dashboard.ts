@@ -256,6 +256,9 @@ export interface SeatStatusDelta {
   seats: { id: string; status: SeatStatus }[];
 }
 
+/** Gambar promosi event: banner lebar dan poster tegak (poster juga jadi thumbnail). */
+export type EventImageKind = 'banner' | 'poster';
+
 export type EventDocumentType = 'cooperation_agreement' | 'venue_permit' | 'crowd_permit' | 'artist_confirmation' | 'liability_statement';
 
 export interface EventDocument {

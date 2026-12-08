@@ -18,7 +18,7 @@ export async function readPixels(file: Blob) {
   return context.getImageData(0, 0, canvas.width, canvas.height);
 }
 
-/** Ubah gambar denah apa pun jadi JPEG (latar putih, maks. 2400 px) sebelum diunggah. */
+/** Ubah gambar apa pun (denah, banner, poster) jadi JPEG (latar putih, maks. 2400 px) sebelum diunggah. */
 export async function toJpeg(file: Blob, name = 'denah.jpg') {
   const bitmap = await createImageBitmap(file);
   const ratio = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
@@ -31,6 +31,6 @@ export async function toJpeg(file: Blob, name = 'denah.jpg') {
   context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   bitmap.close();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.85));
-  if (!blob) throw new Error('Gambar denah gagal diubah ke JPEG.');
+  if (!blob) throw new Error('Gambar gagal diubah ke JPEG.');
   return new File([blob], name, { type: 'image/jpeg' });
 }

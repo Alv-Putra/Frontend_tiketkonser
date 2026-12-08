@@ -13,8 +13,8 @@ import { useEventStatusStream } from '@/hooks/useEventStatusStream';
 import { toJpeg } from './seatMapImage';
 import OrganizerEventForm from './OrganizerEventForm';
 import type { OrganizerDashboardEvent } from '@/types/dashboard';
-import { fetchOrganizerEventDetail, uploadOrganizerEventDocument, type EventCreateInput } from '@/services/dashboardService';
-import type { EventDocumentType } from '@/types/dashboard';
+import { fetchOrganizerEventDetail, uploadOrganizerEventDocument, uploadOrganizerEventImage, type EventCreateInput } from '@/services/dashboardService';
+import type { EventDocumentType, EventImageKind } from '@/types/dashboard';
 import OrganizerConfirmDialog from './OrganizerConfirmDialog';
 import OrganizerDialog from './OrganizerDialog';
 import OrganizerEventPanel from './OrganizerEventPanel';
@@ -50,9 +50,10 @@ export default function OrganizerEventList() {
   const live = useEventStatusStream(() => { void loadEvents(page); }, events.map(({ id }) => id));
 
   // Langkah berikutnya: kelas tiket, lalu denah, baru diajukan ke admin.
-  async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][], seatMapImage?: File) {
+  async function handleCreate(data: EventCreateInput, files: [EventDocumentType, File][], seatMapImage: File | undefined, images: [EventImageKind, File][]) {
     const created = await createEvent(data);
     if (!created) return;
+    const imageFailed = await uploadImages(created.id, images);
     const failed: string[] = [];
     if (seatMapImage) await toJpeg(seatMapImage).then((jpeg) => uploadOrganizerEventDocument(created.id, 'seat_map', jpeg)).catch(() => failed.push('denah'));
     for (const [type, file] of files) {
@@ -64,12 +65,26 @@ export default function OrganizerEventList() {
       setDocuments(created);
       return;
     }
+    if (imageFailed.length) {
+      setActionError(`Event tersimpan, tapi ${imageFailed.join(' dan ')} gagal diunggah. Unggah ulang lewat Edit.`);
+      setVersion((v) => v + 1);
+      return;
+    }
     router.push(`/organizer/categories?event=${encodeURIComponent(created.id)}`);
   }
 
   function openForm(value: 'create' | OrganizerDashboardEvent) {
     setActionError(null);
     setForm(value);
+  }
+
+  // Banner/poster diunggah setelah event tersimpan; kembalikan nama gambar yang gagal.
+  async function uploadImages(eventId: string, images: [EventImageKind, File][]) {
+    const failed: string[] = [];
+    for (const [kind, file] of images) {
+      await toJpeg(file, `${kind}.jpg`).then((jpeg) => uploadOrganizerEventImage(eventId, kind, jpeg)).catch(() => failed.push(kind));
+    }
+    return failed;
   }
 
   async function handleConfirmation() {
@@ -163,14 +178,19 @@ export default function OrganizerEventList() {
 
         {form === 'create' && (
           // Form tanpa event selalu mengirim data lengkap, termasuk venue.
-          <OrganizerEventForm submitting={submitting} onClose={() => setForm(null)} onSubmit={(data, files, seatMapImage) => handleCreate(data as EventCreateInput, files, seatMapImage)} />
+          <OrganizerEventForm submitting={submitting} onClose={() => setForm(null)} onSubmit={(data, files, seatMapImage, images) => handleCreate(data as EventCreateInput, files, seatMapImage, images)} />
         )}
         {form && form !== 'create' && (
           <EditEventForm
             event={form}
             submitting={submitting}
             onClose={() => setForm(null)}
-            onSubmit={async (data) => { await updateEvent(form.id, data); setVersion((v) => v + 1); }}
+            onSubmit={async (data, _files, _seatMap, images) => {
+              await updateEvent(form.id, data);
+              const failed = await uploadImages(form.id, images);
+              setVersion((v) => v + 1);
+              if (failed.length) throw new Error(`Perubahan tersimpan, tapi ${failed.join(' dan ')} gagal diunggah. Coba lagi.`);
+            }}
           />
         )}
 

@@ -1,13 +1,13 @@
 'use client';
 
-import { useId, useState, type FormEvent } from 'react';
+import { useEffect, useId, useState, type FormEvent } from 'react';
 import { CalendarDays, FileCheck2, FileText, Image as ImageIcon, Map, MapPin, X } from 'lucide-react';
 import { DashboardNotice, ghostButton, primaryButton } from '@/components/workspace/DashboardKit';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { fieldErrorsFrom } from '@/lib/api';
 import { formatDateTimeInput } from '@/lib/formatters';
 import { fetchOrganizerCategories, fetchOrganizerCities, type EventCreateInput } from '@/services/dashboardService';
-import type { EventDocumentType, OrganizerEventDetail } from '@/types/dashboard';
+import type { EventDocumentType, EventImageKind, OrganizerEventDetail } from '@/types/dashboard';
 import OrganizerDialog from './OrganizerDialog';
 import OrganizerField, { organizerInput } from './OrganizerField';
 import { eventDocumentLabels } from './OrganizerEventDocuments';
@@ -18,7 +18,7 @@ interface Props {
   event?: OrganizerEventDetail;
   submitting: boolean;
   onClose: () => void;
-  onSubmit: (data: Partial<EventCreateInput>, documents: [EventDocumentType, File][], seatMapImage?: File) => Promise<void>;
+  onSubmit: (data: Partial<EventCreateInput>, documents: [EventDocumentType, File][], seatMapImage: File | undefined, images: [EventImageKind, File][]) => Promise<void>;
 }
 
 const documentTypes = Object.keys(eventDocumentLabels) as EventDocumentType[];
@@ -54,6 +54,9 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
       .map((type) => [type, fd.get(`doc_${type}`)] as const)
       .filter((entry): entry is [EventDocumentType, File] => entry[1] instanceof File && entry[1].size > 0);
     const seatMap = fd.get('seatmap_image');
+    const images = (['banner', 'poster'] as const)
+      .map((kind) => [kind, fd.get(`image_${kind}`)] as const)
+      .filter((entry): entry is [EventImageKind, File] => entry[1] instanceof File && entry[1].size > 0);
     setError(null);
     setSaving(true);
 
@@ -64,9 +67,6 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
         title: value('title'),
         summary: optional('summary'),
         description: optional('description'),
-        banner: optional('banner'),
-        thumbnail: optional('thumbnail'),
-        poster: optional('poster'),
         minimum_age: value('minimum_age') === '' ? undefined : Number(value('minimum_age')),
         dress_code: optional('dress_code'),
         gate_open_at: date('gate_open_at', event?.gate_open_at),
@@ -74,7 +74,7 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
         end_at: date('end_at', event?.end_at)!,
         sales_start_at: date('sales_start_at', event?.sales_start_at),
         sales_end_at: date('sales_end_at', event?.sales_end_at),
-      }, documents, seatMap instanceof File && seatMap.size > 0 ? seatMap : undefined);
+      }, documents, seatMap instanceof File && seatMap.size > 0 ? seatMap : undefined, images);
       onClose();
     } catch (err) {
       setError(err ?? new Error('Gagal menyimpan event. Coba lagi.'));
@@ -182,12 +182,12 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
 
         <fieldset disabled={submitting} className="min-w-0">
           <legend className="mb-2 inline-flex items-center gap-2 text-sm font-bold">
-            <ImageIcon className="size-4 text-blaze" aria-hidden="true" /> Media (URL)
+            <ImageIcon className="size-4 text-blaze" aria-hidden="true" /> Banner & poster
           </legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {input('banner', 'Banner', { type: 'url', defaultValue: event?.banner ?? '' })}
-            {input('thumbnail', 'Thumbnail', { type: 'url', defaultValue: event?.thumbnail ?? '' })}
-            {input('poster', 'Poster', { type: 'url', defaultValue: event?.poster ?? '' })}
+          <p className="mb-3 text-xs text-ink/60">Opsional. Tampil di aplikasi dan detail konser. Format apa pun otomatis diubah ke JPEG.</p>
+          <div className="grid gap-4 sm:grid-cols-[1.6fr_1fr]">
+            <ImagePicker id={`${uid}-image_banner`} name="image_banner" label="Banner" hint="Lebar 16:9, mis. 1600 × 900" current={event?.banner} aspect="aspect-video" />
+            <ImagePicker id={`${uid}-image_poster`} name="image_poster" label="Poster" hint="Tegak 4:5, mis. 1080 × 1350" current={event?.poster} aspect="aspect-[4/5]" />
           </div>
         </fieldset>
 
@@ -244,5 +244,32 @@ export default function OrganizerEventForm({ event, submitting: external, onClos
         </div>
       </form>
     </OrganizerDialog>
+  );
+}
+
+/** Pilih gambar dengan pratinjau; gambar lama (saat edit) tampil sampai diganti. */
+function ImagePicker({ id, name, label, hint, current, aspect }: { id: string; name: string; label: string; hint: string; current?: string | null; aspect: string }) {
+  const [preview, setPreview] = useState<string | null>(null);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
+  const src = preview ?? current;
+  return (
+    <div className="min-w-0">
+      <label htmlFor={id} className="mb-1.5 block text-xs font-semibold">{label}</label>
+      <div className={`${aspect} grid place-items-center overflow-hidden rounded-md border border-ink/10 bg-paper`}>
+        {src
+          // eslint-disable-next-line @next/next/no-img-element -- pratinjau lokal (blob) atau URL Cloudinary
+          ? <img src={src} alt={`Pratinjau ${label.toLowerCase()}`} className="size-full object-cover" />
+          : <ImageIcon aria-hidden="true" className="size-6 text-ink/30" />}
+      </div>
+      <p className="mt-1.5 text-xs text-ink/60">{hint}</p>
+      <input
+        id={id}
+        name={name}
+        type="file"
+        accept="image/*"
+        onChange={(e) => { const file = e.target.files?.[0]; setPreview(file ? URL.createObjectURL(file) : null); }}
+        className="mt-1.5 block w-full min-w-0 cursor-pointer text-xs text-ink/70 file:mr-3 file:cursor-pointer file:rounded-md file:border file:border-ink/15 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-ink hover:file:border-blaze focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blaze"
+      />
+    </div>
   );
 }
