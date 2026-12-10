@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, CreditCard, Music, ShoppingBag, Users } from 'lucide-react';
+import { ClipboardCheck, ShoppingBag, Users } from 'lucide-react';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { fetchAdminCharts, fetchAdminDashboard } from '@/services/dashboardService';
 import { DashboardLinks, DashboardNotice, RefreshButton } from '@/components/workspace/DashboardKit';
@@ -29,11 +29,9 @@ export default function AdminDashboard() {
       </section>
 
       <DashboardLinks items={[
-        { label: 'Persetujuan konser', href: '/admin/approvals', icon: ClipboardCheck },
-        { label: 'Kelola pengguna', href: '/admin/users', icon: Users },
-        { label: 'Daftar konser', href: '/admin/concerts', icon: Music },
-        { label: 'Log pesanan', href: '/admin/orders', icon: ShoppingBag },
-        { label: 'Pembayaran', href: '/admin/payments', icon: CreditCard },
+        { label: 'Review event', href: '/admin/approvals', icon: ClipboardCheck },
+        { label: 'Pengguna', href: '/admin/users', icon: Users },
+        { label: 'Log transaksi', href: '/admin/orders', icon: ShoppingBag },
       ]} />
     </DashboardOverview>
   );

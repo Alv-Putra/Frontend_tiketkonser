@@ -7,8 +7,9 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, MotionConfig, m } from 'framer-motion';
 import {
-  Bell, CalendarDays, ChartNoAxesColumn, ChevronsLeft, CreditCard, LayoutDashboard, LogOut, Map, Mic, Music,
-  ScanLine, Settings, ShieldCheck, ShoppingBag, Ticket, TicketPercent, Users, UsersRound, Wallet, type LucideIcon,
+  Bell, Building2, CalendarDays, ChartNoAxesColumn, ChevronsLeft, ClipboardCheck, Globe, Images, LayoutDashboard, LogOut, Map,
+  MapPinned, Megaphone, ReceiptText, ScanLine, ScrollText, Settings, Tag, Tags, Ticket, TicketPercent, Users, UsersRound, Wallet,
+  type LucideIcon,
 } from 'lucide-react';
 import MotionProvider from '@/components/landing/MotionProvider';
 import useAuthStore from '@/stores/authStore';
@@ -62,20 +63,29 @@ export default function WorkspaceSidebar() {
       { label: 'Pengaturan', href: '/organizer/settings', icon: Settings },
     ] },
   ] : [
-    { title: 'Menu', items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }] },
-    { title: 'Kelola', items: [
-      { label: 'Konser', href: '/admin/concerts', icon: Music },
-      { label: 'Artis', href: '/admin/artists', icon: Mic },
-      { label: 'Kategori tiket', href: '/admin/categories', icon: Ticket },
-      { label: 'Persetujuan', href: '/admin/approvals', icon: ShieldCheck },
-      { label: 'Pengguna', href: '/admin/users', icon: Users },
+    { title: 'Ikhtisar', items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }] },
+    { title: 'Persetujuan', items: [
+      { label: 'Verifikasi organizer', href: '/admin/organizers', icon: Building2, soon: true },
+      { label: 'Review event', href: '/admin/approvals', icon: ClipboardCheck },
     ] },
-    { title: 'Transaksi', items: [
-      { label: 'Pesanan', href: '/admin/orders', icon: ShoppingBag },
-      { label: 'Pembayaran', href: '/admin/payments', icon: CreditCard },
+    { title: 'Kelola', items: [
+      { label: 'Pengguna', href: '/admin/users', icon: Users },
+      { label: 'Log transaksi', href: '/admin/orders', icon: ReceiptText },
+    ] },
+    { title: 'Master data', items: [
+      { label: 'Kategori event', href: '/admin/categories', icon: Tags, soon: true },
+      { label: 'Venue & denah', href: '/admin/venues', icon: MapPinned, soon: true },
+      { label: 'Tag', href: '/admin/tags', icon: Tag, soon: true },
+      { label: 'Wilayah', href: '/admin/regions', icon: Globe, soon: true },
+    ] },
+    { title: 'Platform', items: [
+      { label: 'Banner', href: '/admin/banners', icon: Images, soon: true },
+      { label: 'Voucher', href: '/admin/vouchers', icon: TicketPercent, soon: true },
+      { label: 'Audit log', href: '/admin/audit-logs', icon: ScrollText, soon: true },
+      { label: 'Notifikasi', href: '/admin/notifications', icon: Megaphone, soon: true },
     ] },
   ];
-  const settings: NavItem = { label: 'Pengaturan', href: '/admin/settings', icon: Settings };
+  const settings: NavItem = { label: 'Pengaturan', href: '/admin/settings', icon: Settings, soon: true };
 
   // Mobile mulai ringkas.
   useEffect(() => {
