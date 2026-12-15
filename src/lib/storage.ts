@@ -11,10 +11,25 @@ function isBrowser() {
   return typeof window !== 'undefined';
 }
 
+export function getAuthScope() {
+  if (!isBrowser()) return '';
+  const path = window.location.pathname;
+  if (path.startsWith('/admin')) return '.admin';
+  if (path.startsWith('/organizer')) return '.organizer';
+  return '';
+}
+
+export function resolveStorageKey(key: string) {
+  if (key === StorageKeys.AUTH_TOKEN || key === StorageKeys.AUTH_USER) {
+    return `${key}${getAuthScope()}`;
+  }
+  return key;
+}
+
 export function getItem(key) {
   if (!isBrowser()) return null;
   try {
-    const raw = window.localStorage.getItem(key);
+    const raw = window.localStorage.getItem(resolveStorageKey(key));
     return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
@@ -24,7 +39,7 @@ export function getItem(key) {
 export function setItem(key, value) {
   if (!isBrowser()) return;
   try {
-    window.localStorage.setItem(key, JSON.stringify(value));
+    window.localStorage.setItem(resolveStorageKey(key), JSON.stringify(value));
   } catch {
     // storage may be unavailable (private mode / quota)
   }
@@ -33,7 +48,7 @@ export function setItem(key, value) {
 export function removeItem(key) {
   if (!isBrowser()) return;
   try {
-    window.localStorage.removeItem(key);
+    window.localStorage.removeItem(resolveStorageKey(key));
   } catch {
     // ignore
   }
@@ -42,7 +57,11 @@ export function removeItem(key) {
 export function clearAll() {
   if (!isBrowser()) return;
   try {
-    Object.values(StorageKeys).forEach((key) => window.localStorage.removeItem(key));
+    const extraKeys = ['.admin', '.organizer'].flatMap((scope) => [
+      `${StorageKeys.AUTH_USER}${scope}`,
+      `${StorageKeys.AUTH_TOKEN}${scope}`,
+    ]);
+    [...Object.values(StorageKeys), ...extraKeys].forEach((key) => window.localStorage.removeItem(key));
   } catch {
     // ignore
   }

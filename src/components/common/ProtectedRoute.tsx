@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import useAuthStore from '@/stores/authStore';
 import { ROLES } from '@/lib/constants';
+import { getAuthScope } from '@/lib/storage';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -24,10 +25,12 @@ export default function ProtectedRoute({
   const router = useRouter();
   const user = useAuthStore((state) => state.user);
   const isHydrated = useAuthStore((state) => state.isHydrated);
+  const hydratedScope = useAuthStore((state) => state.hydratedScope);
   const hydrate = useAuthStore((state) => state.hydrate);
+  const scopeMismatch = hydratedScope !== null && hydratedScope !== undefined && hydratedScope !== getAuthScope();
 
   useEffect(() => {
-    if (!isHydrated) {
+    if (!isHydrated || scopeMismatch) {
       hydrate();
       return;
     }
@@ -50,9 +53,9 @@ export default function ProtectedRoute({
         router.replace('/');
       }
     }
-  }, [user, isHydrated, roles, redirectTo, rememberPath, router, hydrate]);
+  }, [user, isHydrated, scopeMismatch, roles, redirectTo, rememberPath, router, hydrate]);
 
-  if (!isHydrated || !user) {
+  if (!isHydrated || scopeMismatch || !user) {
     return <>{fallback}</>;
   }
 

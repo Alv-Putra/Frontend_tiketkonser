@@ -1,9 +1,12 @@
 /**
  * @jest-environment node
  */
-import { getItem, setItem, removeItem, clearAll, StorageKeys } from '@/lib/storage';
+import { getItem, setItem, removeItem, clearAll, getAuthScope, StorageKeys } from '@/lib/storage';
 
 describe('storage without a window global', () => {
+  it('getAuthScope returns empty string', () => {
+    expect(getAuthScope()).toBe('');
+  });
   it('getItem returns null', () => {
     expect(getItem(StorageKeys.AUTH_USER)).toBeNull();
   });

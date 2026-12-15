@@ -50,10 +50,23 @@ export function buildUrl(path) {
   return `${baseUrl}/${path}`;
 }
 
+function tokenSub(token: string): string | null {
+  const part = token.split('.')[1];
+  if (!part) return null;
+  try {
+    const normalized = part.replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(normalized));
+    return payload && payload.sub != null ? String(payload.sub) : null;
+  } catch {
+    return null;
+  }
+}
+
 let refreshing: Promise<boolean> | null = null;
 
 // Satu refresh bersama: backend merotasi refresh token, jadi jangan dipanggil paralel.
 function refreshAccessToken(): Promise<boolean> {
+  const previousSub = tokenSub(getItem(StorageKeys.AUTH_TOKEN));
   refreshing ??= fetch(buildUrl('/api/auth/refresh-token'), {
     method: 'POST',
     headers: { Accept: 'application/json' },
@@ -62,6 +75,8 @@ function refreshAccessToken(): Promise<boolean> {
     .then(async (res) => {
       const token = res.ok ? (await res.json())?.data?.accessToken : null;
       if (typeof token !== 'string' || !token) return false;
+      const nextSub = tokenSub(token);
+      if (previousSub && nextSub && previousSub !== nextSub) return false;
       setItem(StorageKeys.AUTH_TOKEN, token);
       return true;
     })

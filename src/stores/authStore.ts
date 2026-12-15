@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import authService, { mapRole, type LoginOptions } from '@/services/authService';
 import { fieldErrorsFrom, onUnauthorized } from '@/lib/api';
 import { ROLES } from '@/lib/constants';
+import { getAuthScope, getItem, resolveStorageKey, StorageKeys } from '@/lib/storage';
 import type { ActionResult, User } from '@/types';
 
 export interface AuthState {
@@ -9,6 +10,7 @@ export interface AuthState {
   token: string | null;
   isLoading: boolean;
   isHydrated: boolean;
+  hydratedScope: string | null;
   hydrate: () => void;
   login: (email: string, password: string, options?: LoginOptions) => Promise<ActionResult>;
   register: (payload: { name?: string; fullName?: string; email: string; password: string }) => Promise<ActionResult>;
@@ -23,11 +25,12 @@ export interface AuthState {
   isCustomer: () => boolean;
 }
 
-const initialState: Pick<AuthState, 'user' | 'token' | 'isLoading' | 'isHydrated'> = {
+const initialState: Pick<AuthState, 'user' | 'token' | 'isLoading' | 'isHydrated' | 'hydratedScope'> = {
   user: null,
   token: null,
   isLoading: false,
   isHydrated: false,
+  hydratedScope: null,
 };
 
 export const useAuthStore = create<AuthState>()((set, get) => {
@@ -38,19 +41,30 @@ export const useAuthStore = create<AuthState>()((set, get) => {
 
   onUnauthorized(clearSession);
 
+  globalThis.addEventListener?.('storage', (event) => {
+    if (
+      event.key === null ||
+      event.key === resolveStorageKey(StorageKeys.AUTH_USER) ||
+      event.key === resolveStorageKey(StorageKeys.AUTH_TOKEN)
+    ) {
+      get().hydrate();
+    }
+  });
+
   return {
     ...initialState,
 
     hydrate: () => {
       const user = authService.getCurrentUser();
-      set({ user, isHydrated: true });
+      const token = getItem(StorageKeys.AUTH_TOKEN);
+      set({ user, token, isHydrated: true, hydratedScope: getAuthScope() });
     },
 
     login: async (email, password, options) => {
       set({ isLoading: true });
       try {
         const { user, token } = await authService.login(email, password, options);
-        set({ user, token, isLoading: false });
+        set({ user, token, isLoading: false, hydratedScope: getAuthScope() });
         return { success: true, user };
       } catch (error) {
         set({ isLoading: false });

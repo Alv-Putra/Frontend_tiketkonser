@@ -209,4 +209,23 @@ describe('useAuthStore', () => {
     setItem(StorageKeys.AUTH_USER, { id: 'x' });
     expect(getItem(StorageKeys.AUTH_USER)).toEqual({ id: 'x' });
   });
+
+  it('syncs session when storage event fires for auth keys and ignores unrelated keys', () => {
+    window.dispatchEvent(new StorageEvent('storage', { key: 'unrelated' }));
+    expect(useAuthStore.getState().user).toBeNull();
+
+    setItem(StorageKeys.AUTH_USER, { id: 'u9', name: 'Synced', email: 's@test.id', role: 'admin' });
+    setItem(StorageKeys.AUTH_TOKEN, 'tok-9');
+    window.dispatchEvent(new StorageEvent('storage', { key: StorageKeys.AUTH_USER }));
+    expect(useAuthStore.getState().user?.id).toBe('u9');
+    expect(useAuthStore.getState().token).toBe('tok-9');
+
+    setItem(StorageKeys.AUTH_TOKEN, 'tok-10');
+    window.dispatchEvent(new StorageEvent('storage', { key: StorageKeys.AUTH_TOKEN }));
+    expect(useAuthStore.getState().token).toBe('tok-10');
+
+    localStorage.clear();
+    window.dispatchEvent(new StorageEvent('storage', { key: null }));
+    expect(useAuthStore.getState().user).toBeNull();
+  });
 });

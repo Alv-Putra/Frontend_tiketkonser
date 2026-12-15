@@ -258,6 +258,28 @@ describe('lib/api', () => {
         await expect(apiFetch('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
         expect(fetchMock).toHaveBeenCalledTimes(1);
       });
+
+      it('menolak hasil refresh bila sub akun berubah dan menerima bila cocok atau tanpa sub', async () => {
+        const jwt = (payload: unknown) => `h.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.s`;
+        setItem(StorageKeys.AUTH_TOKEN, jwt({ sub: '1' }));
+        fetchMock.mockResolvedValueOnce(expired()).mockResolvedValueOnce(refreshed(jwt({ sub: '2' })));
+        await expect(apiFetch('/api/x')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' });
+        expect(getItem(StorageKeys.AUTH_TOKEN)).toBeNull();
+
+        setItem(StorageKeys.AUTH_TOKEN, jwt({ sub: '1' }));
+        fetchMock
+          .mockResolvedValueOnce(expired())
+          .mockResolvedValueOnce(refreshed(jwt({ sub: '1' })))
+          .mockResolvedValueOnce(jsonResponse({ body: { success: true, data: { ok: 1 } } }));
+        await expect(apiFetch('/api/x')).resolves.toEqual({ ok: 1 });
+
+        setItem(StorageKeys.AUTH_TOKEN, 'h.not_base64!.s');
+        fetchMock
+          .mockResolvedValueOnce(expired())
+          .mockResolvedValueOnce(refreshed(jwt({ role: 'admin' })))
+          .mockResolvedValueOnce(jsonResponse({ body: { success: true, data: { ok: 2 } } }));
+        await expect(apiFetch('/api/x')).resolves.toEqual({ ok: 2 });
+      });
     });
 
     it('handles a response without a content-type header', async () => {

@@ -52,6 +52,25 @@ describe('storage', () => {
     expect(localStorage.getItem('unrelated')).toBe('keep');
   });
 
+  it('scopes auth keys separately for /admin and /organizer routes', () => {
+    window.history.replaceState(null, '', '/admin/approvals');
+    setItem(StorageKeys.AUTH_TOKEN, 'admin-tok');
+    expect(localStorage.getItem('conserid.auth.token.admin')).toBe('"admin-tok"');
+
+    window.history.replaceState(null, '', '/organizer/concerts');
+    setItem(StorageKeys.AUTH_TOKEN, 'org-tok');
+    expect(localStorage.getItem('conserid.auth.token.organizer')).toBe('"org-tok"');
+    expect(getItem(StorageKeys.AUTH_TOKEN)).toBe('org-tok');
+
+    window.history.replaceState(null, '', '/admin');
+    expect(getItem(StorageKeys.AUTH_TOKEN)).toBe('admin-tok');
+
+    clearAll();
+    expect(localStorage.getItem('conserid.auth.token.admin')).toBeNull();
+    expect(localStorage.getItem('conserid.auth.token.organizer')).toBeNull();
+    window.history.replaceState(null, '', '/');
+  });
+
   it('handles setItem exceptions gracefully', () => {
     const realStorage = window.localStorage;
     window.localStorage = {

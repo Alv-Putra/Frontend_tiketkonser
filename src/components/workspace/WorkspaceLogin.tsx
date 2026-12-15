@@ -8,6 +8,7 @@ import WorkspaceLoginForm from './WorkspaceLoginForm';
 import useAuthStore from '@/stores/authStore';
 import { validateLoginForm } from '@/lib/validators';
 import { RATE_LIMIT } from '@/lib/constants';
+import { getAuthScope } from '@/lib/storage';
 import useRateLimit from '@/hooks/useRateLimit';
 import type { FormErrors } from '@/types';
 import s from './login.module.css';
@@ -44,8 +45,10 @@ export default function WorkspaceLogin({ role }: { role: WorkspaceRole }) {
   const logout = useAuthStore((state) => state.logout);
   const user = useAuthStore((state) => state.user);
   const isHydrated = useAuthStore((state) => state.isHydrated);
+  const hydratedScope = useAuthStore((state) => state.hydratedScope);
   const isLoading = useAuthStore((state) => state.isLoading);
   const hydrate = useAuthStore((state) => state.hydrate);
+  const scopeMismatch = hydratedScope !== null && hydratedScope !== undefined && hydratedScope !== getAuthScope();
 
   const [form, setForm] = useState({
     email: '',
@@ -57,14 +60,14 @@ export default function WorkspaceLogin({ role }: { role: WorkspaceRole }) {
   const { hit, reset } = useRateLimit(RATE_LIMIT.LOGIN);
 
   useEffect(() => {
-    if (!isHydrated) {
+    if (!isHydrated || scopeMismatch) {
       hydrate();
       return;
     }
     if (user?.role === role) {
       router.replace(workspaceDestination(role));
     }
-  }, [user, isHydrated, hydrate, role, router]);
+  }, [user, isHydrated, scopeMismatch, hydrate, role, router]);
 
   const showError = (message: string) => {
     setServerError(message);
