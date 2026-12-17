@@ -1,5 +1,22 @@
 import { ApiError, apiFetch } from '@/lib/api';
 import type {
+  AdminActivityLogList,
+  AdminAuditAction,
+  AdminAuditLogList,
+  AdminBanner,
+  AdminBannerInput,
+  AdminBannerList,
+  AdminBroadcastInput,
+  AdminBroadcastResult,
+  AdminOrganizer,
+  AdminOrganizerList,
+  AdminOrganizerStatus,
+  AdminProfile,
+  AdminProfileUpdateInput,
+  AdminVoucher,
+  AdminVoucherInput,
+  AdminVoucherList,
+  OrganizerDocument,
   OrganizerTeam,
   TeamMemberInput,
   TeamRole,
@@ -284,4 +301,112 @@ export function fetchOrganizerCities(): Promise<CityOption[]> {
 
 export function fetchOrganizerProfile(): Promise<OrganizerProfile> {
   return apiFetch('/api/v1/organizer/profile');
+}
+
+function withQuery(path: string, params?: Record<string, string | number | boolean | undefined>): string {
+  if (!params) return path;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== '') query.set(key, String(value));
+  }
+  const qs = query.toString();
+  return qs ? `${path}?${qs}` : path;
+}
+
+export function fetchAdminOrganizers(params?: {
+  status?: AdminOrganizerStatus;
+  search?: string;
+  page?: number;
+  limit?: number;
+}): Promise<AdminOrganizerList> {
+  return apiFetch(withQuery('/api/v1/admin/organizers', params));
+}
+
+export function fetchAdminOrganizerDocuments(organizerId: string): Promise<OrganizerDocument[]> {
+  return apiFetch(`/api/v1/admin/organizers/${encodeURIComponent(organizerId)}/documents`);
+}
+
+export function updateAdminOrganizerStatus(organizerId: string, status: AdminOrganizerStatus): Promise<AdminOrganizer> {
+  return apiFetch(`/api/v1/admin/organizers/${encodeURIComponent(organizerId)}/status`, {
+    method: 'PATCH',
+    body: { status },
+  });
+}
+
+export function fetchAdminBanners(params?: {
+  search?: string;
+  page?: number;
+  limit?: number;
+}): Promise<AdminBannerList> {
+  return apiFetch(withQuery('/api/v1/admin/banners', params));
+}
+
+export function createAdminBanner(data: AdminBannerInput): Promise<AdminBanner> {
+  return apiFetch('/api/v1/admin/banners', { method: 'POST', body: data });
+}
+
+export function updateAdminBanner(id: string, data: Partial<AdminBannerInput>): Promise<AdminBanner> {
+  return apiFetch(`/api/v1/admin/banners/${encodeURIComponent(id)}`, { method: 'PATCH', body: data });
+}
+
+export function deleteAdminBanner(id: string): Promise<void> {
+  return apiFetch(`/api/v1/admin/banners/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function fetchAdminVouchers(params?: {
+  search?: string;
+  is_active?: boolean;
+  page?: number;
+  limit?: number;
+}): Promise<AdminVoucherList> {
+  return apiFetch(withQuery('/api/v1/admin/vouchers', params));
+}
+
+export function createAdminVoucher(data: AdminVoucherInput): Promise<AdminVoucher> {
+  return apiFetch('/api/v1/admin/vouchers', { method: 'POST', body: data });
+}
+
+export function setAdminVoucherActive(id: string, isActive: boolean): Promise<AdminVoucher> {
+  return apiFetch(`/api/v1/admin/vouchers/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    body: { is_active: isActive },
+  });
+}
+
+export function deleteAdminVoucher(id: string): Promise<void> {
+  return apiFetch(`/api/v1/admin/vouchers/${encodeURIComponent(id)}`, { method: 'DELETE' });
+}
+
+export function fetchAdminAuditLogs(params?: {
+  action?: AdminAuditAction;
+  table_name?: string;
+  start_date?: string;
+  end_date?: string;
+  page?: number;
+  limit?: number;
+}): Promise<AdminAuditLogList> {
+  return apiFetch(withQuery('/api/v1/admin/audit-logs', params));
+}
+
+export function fetchAdminActivityLogs(params?: {
+  page?: number;
+  limit?: number;
+}): Promise<AdminActivityLogList> {
+  return apiFetch(withQuery('/api/v1/admin/activity-logs', params));
+}
+
+export function broadcastAdminNotification(data: AdminBroadcastInput): Promise<AdminBroadcastResult> {
+  return apiFetch('/api/v1/notifications/broadcast', { method: 'POST', body: data });
+}
+
+export function fetchAuthProfile(): Promise<AdminProfile> {
+  return apiFetch('/api/v1/auth/me');
+}
+
+export function updateAuthProfile(data: AdminProfileUpdateInput): Promise<AdminProfile> {
+  return apiFetch('/api/v1/auth/me', { method: 'PATCH', body: data });
+}
+
+export function requestAuthPasswordReset(email: string): Promise<unknown> {
+  return apiFetch('/api/v1/auth/reset-password/request', { method: 'POST', auth: false, body: { email } });
 }

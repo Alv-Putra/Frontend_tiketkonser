@@ -51,14 +51,25 @@ function LatestOrders({ orders }: { orders: AdminDashboardData['recent_orders'] 
   );
 }
 
-function PlatformTotals({ totals }: { totals: AdminDashboardData['totals'] }) {
-  const items = [
+function PlatformTotals({ totals, revenue }: {
+  totals: AdminDashboardData['totals'];
+  revenue?: AdminDashboardData['revenue'];
+}) {
+  const items: [string, string][] = [
     ['Akun pengguna', number.format(totals.users)],
     ['Organizer terdaftar', number.format(totals.organizers)],
     ['Total konser', number.format(totals.events)],
     ['Total pesanan lunas', number.format(totals.paid_orders)],
     ['Total pendapatan lunas', formatCurrency(totals.paid_revenue)],
   ];
+  if (revenue) {
+    items.push(
+      ['Hak organizer', formatCurrency(revenue.organizer_share)],
+      ['Pendapatan platform', formatCurrency(revenue.platform_revenue)],
+    );
+    if (revenue.platform_discount > 0) items.push(['Diskon voucher platform', formatCurrency(revenue.platform_discount)]);
+    if (revenue.tax_collected > 0) items.push(['Pajak terkumpul', formatCurrency(revenue.tax_collected)]);
+  }
 
   return (
     <Panel>
@@ -80,14 +91,15 @@ function PlatformTotals({ totals }: { totals: AdminDashboardData['totals'] }) {
   );
 }
 
-export default function AdminDashboardSummary({ totals, orders }: {
+export default function AdminDashboardSummary({ totals, revenue, orders }: {
   totals: AdminDashboardData['totals'];
+  revenue?: AdminDashboardData['revenue'];
   orders: AdminDashboardData['recent_orders'];
 }) {
   return (
     <div className="grid items-start gap-3 xl:grid-cols-[minmax(0,2.15fr)_minmax(0,1fr)]">
       <LatestOrders orders={orders} />
-      <PlatformTotals totals={totals} />
+      <PlatformTotals totals={totals} revenue={revenue} />
     </div>
   );
 }

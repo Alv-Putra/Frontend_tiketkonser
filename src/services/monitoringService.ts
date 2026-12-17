@@ -23,7 +23,10 @@ class MonitoringService {
     // limit 100 = batas maksimum backend; tanpa ini backend hanya mengirim 10 baris.
     const query = new URLSearchParams({ limit: '100' });
     if (filters.search) query.set('search', filters.search);
-    if (filters.role && filters.role !== 'Semua') query.set('role', filters.role.toLowerCase());
+    if (filters.role && filters.role !== 'Semua') {
+      const role = filters.role.toLowerCase();
+      query.set('role', role === 'customer' ? 'buyer' : role);
+    }
     const res = await apiFetch(`/api/v1/admin/users?${query}`);
     this.users = listFrom(res).map((u) => {
       const roleName = u.role?.name || 'buyer';

@@ -48,6 +48,12 @@ describe('MonitoringService', () => {
       expect(monitoringService.users).toHaveLength(1);
     });
 
+    it('memetakan filter Customer menjadi role buyer di backend', async () => {
+      api.mockResolvedValue({ data: [rawUser()] });
+      await monitoringService.fetchUsersFromApi({ role: 'Customer' });
+      expect(api).toHaveBeenCalledWith('/api/v1/admin/users?limit=100&role=buyer');
+    });
+
     it('daftar kosong dari backend mengosongkan data lama', async () => {
       monitoringService.users = [{ id: 'lama' }];
       api.mockResolvedValue({});

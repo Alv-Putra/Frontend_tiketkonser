@@ -1,6 +1,6 @@
 'use client';
 
-import { ClipboardCheck, ShoppingBag, Users } from 'lucide-react';
+import { Building2, ClipboardCheck, Images, ShoppingBag, TicketPercent, Users } from 'lucide-react';
 import { useDashboardData } from '@/hooks/useDashboardData';
 import { fetchAdminCharts, fetchAdminDashboard } from '@/services/dashboardService';
 import { DashboardLinks, DashboardNotice, RefreshButton } from '@/components/workspace/DashboardKit';
@@ -25,13 +25,16 @@ export default function AdminDashboard() {
           <DashboardNotice error>{data ? 'Pembaruan gagal. Data terakhir masih ditampilkan.' : 'Ringkasan platform gagal dimuat. Pilih Segarkan untuk mencoba lagi.'}</DashboardNotice>
         )}
         {status === 'loading' && !data && <DashboardNotice>Memuat ringkasan platform…</DashboardNotice>}
-        {data && <AdminDashboardSummary totals={data.totals} orders={data.recent_orders} />}
+        {data && <AdminDashboardSummary totals={data.totals} revenue={data.revenue} orders={data.recent_orders} />}
       </section>
 
       <DashboardLinks items={[
+        { label: 'Verifikasi organizer', href: '/admin/organizers', icon: Building2 },
         { label: 'Review event', href: '/admin/approvals', icon: ClipboardCheck },
         { label: 'Pengguna', href: '/admin/users', icon: Users },
         { label: 'Log transaksi', href: '/admin/orders', icon: ShoppingBag },
+        { label: 'Banner', href: '/admin/banners', icon: Images },
+        { label: 'Voucher', href: '/admin/vouchers', icon: TicketPercent },
       ]} />
     </DashboardOverview>
   );

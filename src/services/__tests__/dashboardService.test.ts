@@ -42,6 +42,23 @@ import {
   submitOrganizerEvent,
   updateOrganizerEvent,
   updateOrganizerTicket,
+  fetchAdminOrganizers,
+  fetchAdminOrganizerDocuments,
+  updateAdminOrganizerStatus,
+  fetchAdminBanners,
+  createAdminBanner,
+  updateAdminBanner,
+  deleteAdminBanner,
+  fetchAdminVouchers,
+  createAdminVoucher,
+  setAdminVoucherActive,
+  deleteAdminVoucher,
+  fetchAdminAuditLogs,
+  fetchAdminActivityLogs,
+  broadcastAdminNotification,
+  fetchAuthProfile,
+  updateAuthProfile,
+  requestAuthPasswordReset,
 } from '../dashboardService';
 
 jest.mock('@/lib/api', () => ({ ...jest.requireActual('@/lib/api'), apiFetch: jest.fn() }));
@@ -240,4 +257,62 @@ test('tim organizer memakai endpoint /organizer/team', async () => {
   expect(apiFetch).toHaveBeenNthCalledWith(3, '/api/v1/organizer/team/3', { method: 'PATCH', body: { role: 'documentation' } });
   expect(apiFetch).toHaveBeenNthCalledWith(4, '/api/v1/organizer/team/3', { method: 'DELETE' });
   expect(apiFetch).toHaveBeenNthCalledWith(5, '/api/v1/organizer/team/3/reset-password', { method: 'POST' });
+});
+
+test('endpoint verifikasi organizer, banner, voucher, log, broadcast, dan profil admin', async () => {
+  jest.mocked(apiFetch).mockClear().mockResolvedValue({});
+
+  await fetchAdminOrganizers();
+  await fetchAdminOrganizers({ status: 'pending', search: 'tixo', page: 2, limit: 10 });
+  await fetchAdminOrganizerDocuments('9');
+  await updateAdminOrganizerStatus('9', 'verified');
+
+  await fetchAdminBanners();
+  await fetchAdminBanners({ search: undefined });
+  await fetchAdminBanners({ search: '', page: 1 });
+  await createAdminBanner({ title: 'Promo', image: 'https://img.test/a.jpg', sort_order: 1, is_active: true });
+  await updateAdminBanner('4', { is_active: false });
+  await deleteAdminBanner('4');
+
+  await fetchAdminVouchers();
+  await fetchAdminVouchers({ search: 'PROMO', is_active: true, page: 1, limit: 10 });
+  await createAdminVoucher({ code: 'PROMO', discount_type: 'percentage', discount_value: 10 });
+  await setAdminVoucherActive('6', false);
+  await deleteAdminVoucher('6');
+
+  await fetchAdminAuditLogs();
+  await fetchAdminAuditLogs({ action: 'update', table_name: 'events', start_date: '2026-12-01', page: 1, limit: 20 });
+  await fetchAdminActivityLogs();
+  await fetchAdminActivityLogs({ page: 2, limit: 20 });
+
+  await broadcastAdminNotification({ title: 'Info', message: 'Maintenance', role: 'all', type: 'system' });
+  await fetchAuthProfile();
+  await updateAuthProfile({ full_name: 'Admin Baru' });
+  await requestAuthPasswordReset('admin@tixo.id');
+
+  expect(jest.mocked(apiFetch).mock.calls).toEqual([
+    ['/api/v1/admin/organizers'],
+    ['/api/v1/admin/organizers?status=pending&search=tixo&page=2&limit=10'],
+    ['/api/v1/admin/organizers/9/documents'],
+    ['/api/v1/admin/organizers/9/status', { method: 'PATCH', body: { status: 'verified' } }],
+    ['/api/v1/admin/banners'],
+    ['/api/v1/admin/banners'],
+    ['/api/v1/admin/banners?page=1'],
+    ['/api/v1/admin/banners', { method: 'POST', body: { title: 'Promo', image: 'https://img.test/a.jpg', sort_order: 1, is_active: true } }],
+    ['/api/v1/admin/banners/4', { method: 'PATCH', body: { is_active: false } }],
+    ['/api/v1/admin/banners/4', { method: 'DELETE' }],
+    ['/api/v1/admin/vouchers'],
+    ['/api/v1/admin/vouchers?search=PROMO&is_active=true&page=1&limit=10'],
+    ['/api/v1/admin/vouchers', { method: 'POST', body: { code: 'PROMO', discount_type: 'percentage', discount_value: 10 } }],
+    ['/api/v1/admin/vouchers/6', { method: 'PATCH', body: { is_active: false } }],
+    ['/api/v1/admin/vouchers/6', { method: 'DELETE' }],
+    ['/api/v1/admin/audit-logs'],
+    ['/api/v1/admin/audit-logs?action=update&table_name=events&start_date=2026-12-01&page=1&limit=20'],
+    ['/api/v1/admin/activity-logs'],
+    ['/api/v1/admin/activity-logs?page=2&limit=20'],
+    ['/api/v1/notifications/broadcast', { method: 'POST', body: { title: 'Info', message: 'Maintenance', role: 'all', type: 'system' } }],
+    ['/api/v1/auth/me'],
+    ['/api/v1/auth/me', { method: 'PATCH', body: { full_name: 'Admin Baru' } }],
+    ['/api/v1/auth/reset-password/request', { method: 'POST', auth: false, body: { email: 'admin@tixo.id' } }],
+  ]);
 });

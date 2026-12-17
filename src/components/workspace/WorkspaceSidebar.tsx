@@ -7,8 +7,8 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, MotionConfig, m } from 'framer-motion';
 import {
-  Bell, Building2, CalendarDays, ChartNoAxesColumn, ChevronsLeft, ClipboardCheck, Globe, Images, LayoutDashboard, LogOut, Map,
-  MapPinned, Megaphone, ReceiptText, ScanLine, ScrollText, Settings, Tag, Tags, Ticket, TicketPercent, Users, UsersRound, Wallet,
+  Bell, Building2, CalendarDays, ChartNoAxesColumn, ChevronsLeft, ClipboardCheck, Images, LayoutDashboard, LogOut, Map,
+  Megaphone, ReceiptText, ScanLine, ScrollText, Settings, Ticket, TicketPercent, Users, UsersRound, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import MotionProvider from '@/components/landing/MotionProvider';
@@ -41,7 +41,6 @@ export default function WorkspaceSidebar() {
     pathname === href ||
     (href === '/organizer/concerts' && (pathname.startsWith('/organizer/concerts') || pathname.startsWith('/organizer/festivals')));
 
-  // Menu bertanda soon belum punya endpoint di backend.
   const groups: NavGroup[] = isOrganizer ? [
     { title: 'Ikhtisar', items: [
       { label: 'Dashboard', href: '/organizer', icon: LayoutDashboard },
@@ -65,27 +64,21 @@ export default function WorkspaceSidebar() {
   ] : [
     { title: 'Ikhtisar', items: [{ label: 'Dashboard', href: '/admin', icon: LayoutDashboard }] },
     { title: 'Persetujuan', items: [
-      { label: 'Verifikasi organizer', href: '/admin/organizers', icon: Building2, soon: true },
+      { label: 'Verifikasi organizer', href: '/admin/organizers', icon: Building2 },
       { label: 'Review event', href: '/admin/approvals', icon: ClipboardCheck },
     ] },
     { title: 'Kelola', items: [
       { label: 'Pengguna', href: '/admin/users', icon: Users },
       { label: 'Log transaksi', href: '/admin/orders', icon: ReceiptText },
     ] },
-    { title: 'Master data', items: [
-      { label: 'Kategori event', href: '/admin/categories', icon: Tags, soon: true },
-      { label: 'Venue & denah', href: '/admin/venues', icon: MapPinned, soon: true },
-      { label: 'Tag', href: '/admin/tags', icon: Tag, soon: true },
-      { label: 'Wilayah', href: '/admin/regions', icon: Globe, soon: true },
-    ] },
     { title: 'Platform', items: [
-      { label: 'Banner', href: '/admin/banners', icon: Images, soon: true },
-      { label: 'Voucher', href: '/admin/vouchers', icon: TicketPercent, soon: true },
-      { label: 'Audit log', href: '/admin/audit-logs', icon: ScrollText, soon: true },
-      { label: 'Notifikasi', href: '/admin/notifications', icon: Megaphone, soon: true },
+      { label: 'Banner', href: '/admin/banners', icon: Images },
+      { label: 'Voucher', href: '/admin/vouchers', icon: TicketPercent },
+      { label: 'Audit log', href: '/admin/audit-logs', icon: ScrollText },
+      { label: 'Notifikasi', href: '/admin/notifications', icon: Megaphone },
     ] },
   ];
-  const settings: NavItem = { label: 'Pengaturan', href: '/admin/settings', icon: Settings, soon: true };
+  const settings: NavItem = { label: 'Pengaturan', href: '/admin/settings', icon: Settings };
 
   // Mobile mulai ringkas.
   useEffect(() => {

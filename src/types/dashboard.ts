@@ -7,6 +7,14 @@ export interface AdminDashboardData {
     paid_orders: number;
     paid_revenue: number | string;
   };
+  revenue?: {
+    gross_volume: number;
+    organizer_share: number;
+    platform_revenue: number;
+    service_fee: number;
+    platform_discount: number;
+    tax_collected: number;
+  };
   recent_orders: {
     id: string;
     order_number: string;
@@ -156,6 +164,8 @@ export interface WorkspaceNotification {
   title: string;
   message: string | null;
   type: 'order' | 'payment' | 'event' | 'system' | null;
+  reference_type?: string | null;
+  reference_id?: string | null;
   is_read: boolean;
   created_at: string;
 }
@@ -386,4 +396,180 @@ export interface TeamMemberInput {
   email: string;
   full_name: string;
   role: TeamRole;
+}
+
+export type AdminOrganizerStatus = 'pending' | 'verified' | 'rejected' | 'suspended';
+
+export type OrganizerDocumentType = 'business_entity' | 'nib' | 'npwp' | 'pic_ktp';
+
+export interface OrganizerDocument {
+  type: OrganizerDocumentType;
+  original_name: string;
+  mime_type: string;
+  size: number;
+  uploaded_at: string;
+  url: string;
+}
+
+export interface AdminOrganizer {
+  id: string;
+  public_id: string;
+  company_name: string;
+  slug: string;
+  email: string | null;
+  phone: string | null;
+  website: string | null;
+  description: string | null;
+  address: string | null;
+  status: AdminOrganizerStatus;
+  verified_at: string | null;
+  created_at: string;
+  owner: {
+    id: string;
+    email: string;
+    userProfiles: { full_name: string | null }[];
+  };
+  _count: { events: number };
+}
+
+export interface AdminOrganizerList {
+  data: AdminOrganizer[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminBanner {
+  id: string;
+  public_id: string;
+  title: string | null;
+  image: string;
+  url: string | null;
+  is_active: boolean;
+  sort_order: number;
+  created_at: string;
+  updated_at: string | null;
+}
+
+export interface AdminBannerInput {
+  title?: string | null;
+  image: string;
+  url?: string | null;
+  is_active?: boolean;
+  sort_order?: number;
+}
+
+export interface AdminBannerList {
+  data: AdminBanner[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminVoucher {
+  id: string;
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: string | number;
+  max_discount: string | number | null;
+  quota: number | null;
+  start_at: string | null;
+  end_at: string | null;
+  is_active: boolean;
+  used: number;
+  created_at: string;
+}
+
+export interface AdminVoucherInput {
+  code: string;
+  discount_type: 'percentage' | 'fixed';
+  discount_value: number;
+  max_discount?: number;
+  quota?: number;
+  start_at?: string;
+  end_at?: string;
+}
+
+export interface AdminVoucherList {
+  data: AdminVoucher[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export type AdminAuditAction = 'create' | 'update' | 'delete';
+
+export interface AdminAuditLog {
+  id: string;
+  user_id: string | null;
+  action: AdminAuditAction;
+  table_name: string;
+  record_id: string | null;
+  old_data: unknown;
+  new_data: unknown;
+  ip_address: string | null;
+  user_agent: string | null;
+  created_at: string;
+  user: { id: string; email: string } | null;
+}
+
+export interface AdminAuditLogList {
+  data: AdminAuditLog[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminActivityLog {
+  id: string;
+  user_id: string | null;
+  activity: string;
+  reference_type: string | null;
+  reference_id: string | null;
+  created_at: string;
+  user: { id: string; email: string } | null;
+}
+
+export interface AdminActivityLogList {
+  data: AdminActivityLog[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
+export interface AdminBroadcastInput {
+  title: string;
+  message?: string;
+  type?: 'order' | 'payment' | 'event' | 'system';
+  role: 'buyer' | 'organizer' | 'all';
+}
+
+export interface AdminBroadcastResult {
+  recipients: number;
+  push_sent: number;
+}
+
+export interface AdminProfile {
+  public_id: string;
+  email: string;
+  role: string;
+  full_name: string | null;
+  phone: string | null;
+  gender: 'male' | 'female' | 'other' | null;
+  birth_date: string | null;
+  avatar: string | null;
+  address: string | null;
+}
+
+export interface AdminProfileUpdateInput {
+  full_name?: string;
+  phone?: string | null;
+  gender?: 'male' | 'female' | 'other' | null;
+  birth_date?: string | null;
+  address?: string | null;
 }
