@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, MotionConfig, m } from 'framer-motion';
 import {
   Bell, Building2, CalendarDays, ChartNoAxesColumn, ChevronsLeft, ClipboardCheck, Images, LayoutDashboard, LogOut, Map,
-  Megaphone, ReceiptText, ScanLine, ScrollText, Settings, Ticket, TicketPercent, Users, UsersRound, Wallet,
+  Megaphone, ReceiptText, ScrollText, Settings, Ticket, TicketPercent, Users, UsersRound, Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import MotionProvider from '@/components/landing/MotionProvider';
@@ -50,12 +50,10 @@ export default function WorkspaceSidebar() {
       { label: 'Event saya', href: '/organizer/concerts', icon: CalendarDays },
       { label: 'Venue & denah kursi', href: '/organizer/seat-map', icon: Map },
       { label: 'Kelas tiket', href: '/organizer/categories', icon: Ticket },
-      { label: 'Check-in', href: '/organizer/checkin', icon: ScanLine },
     ] },
     { title: 'Bisnis', items: [
       { label: 'Analitik', href: '/organizer/sales', icon: ChartNoAxesColumn },
       { label: 'Keuangan', href: '/organizer/finance', icon: Wallet },
-      { label: 'Promosi', href: '/organizer/promotions', icon: TicketPercent },
     ] },
     { title: 'Organisasi', items: [
       { label: 'Tim', href: '/organizer/team', icon: UsersRound },
