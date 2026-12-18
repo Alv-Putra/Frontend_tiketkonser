@@ -8,6 +8,7 @@ import { createTicketCheckInStore } from '@/stores/ticketCheckInStore';
 import type { OrganizerDashboardEvent } from '@/types/dashboard';
 import { DashboardFrame, DashboardHeader, DashboardStatus, Panel, PanelHead, ease, primaryButton } from '@/components/workspace/DashboardKit';
 import OrganizerEventPicker from './OrganizerEventPicker';
+import OrganizerQrScanner from './OrganizerQrScanner';
 
 const timeFormat = new Intl.DateTimeFormat('id-ID', { timeStyle: 'short', timeZone: 'Asia/Jakarta' });
 
@@ -15,24 +16,34 @@ function CheckInStation({ event }: { event: OrganizerDashboardEvent }) {
   const input = useRef<HTMLInputElement>(null);
   const reduced = useReducedMotion();
   const [token, setToken] = useState('');
+  const [scanned, setScanned] = useState<string | null>(null);
   const [store] = useState(() => createTicketCheckInStore(event.id));
   const { recent, submitting, error, submit } = useStore(store);
+
+  async function verify(value: string) {
+    const ok = await submit(value);
+    setScanned(ok ? value : null);
+    return ok;
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const value = token.trim();
-    if (value && await submit(value)) setToken('');
+    if (value && await verify(value)) setToken('');
     input.current?.focus();
   }
+
+  const feedback = error ?? (scanned ? `Tiket ${scanned} terverifikasi.` : 'Arahkan kamera ke QR tiket, atau tempel token manual di kolom bawah.');
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-2">
       <Panel>
-        <PanelHead title="Verifikasi tiket" subtitle={event.title} />
-        <form className="space-y-3" onSubmit={handleSubmit}>
-          <label htmlFor="ticket-qr" className="block text-sm font-semibold">Token QR tiket</label>
+        <PanelHead title="Pindai QR tiket" subtitle={event.title} />
+        <OrganizerQrScanner busy={submitting} onScan={verify} />
+        <form className="mt-5 space-y-3 border-t border-ink/10 pt-5" onSubmit={handleSubmit}>
+          <label htmlFor="ticket-qr" className="block text-sm font-semibold">Token QR manual</label>
           <input ref={input} id="ticket-qr" name="qr_token" type="text" required value={token} onChange={(e) => setToken(e.target.value)} readOnly={submitting} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={Boolean(error)} aria-describedby="check-in-feedback" className="min-h-11 w-full rounded-xl border border-ink/20 bg-paper px-3 py-2 text-ink focus-visible:outline-2 focus-visible:outline-blaze" />
-          <p id="check-in-feedback" aria-live="polite" className="text-sm text-ink/75">{error ?? 'Tempel token QR atau gunakan pemindai yang memasukkan teks.'}</p>
+          <p id="check-in-feedback" aria-live="polite" className="text-sm text-ink/75">{feedback}</p>
           <m.button type="submit" disabled={submitting} whileTap={reduced ? undefined : { scale: 0.96 }} className={primaryButton}>
             <QrCode aria-hidden="true" className="size-4" /> {submitting ? 'Memverifikasi…' : 'Verifikasi masuk'}
           </m.button>
